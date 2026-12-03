@@ -16,6 +16,8 @@ export type Product = {
   quick?: boolean;
   /** Saved copy of the product photo, in app storage. */
   photo?: string;
+  /** One of the store's categories; unset means uncategorized. */
+  category?: string;
 };
 
 export type CartLine = {
@@ -37,12 +39,12 @@ export type Sale = {
 
 /** Sample products for a demo — loaded from Backup and restore, never by default. */
 export const SAMPLE_PRODUCTS: Product[] = [
-  { id: 'p1', name: 'Coke Mismo 300ml', price: 20, cost: 16.5, stock: 24, low: 6, unit: 'pc', barcode: '4801981101016' },
-  { id: 'p2', name: 'Lucky Me Pancit Canton Kalamansi', price: 18, cost: 14.75, stock: 40, low: 10, unit: 'pc', barcode: '4800016644108' },
-  { id: 'p3', name: 'Kopiko Brown 3-in-1 sachet', price: 9, cost: 7.2, stock: 5, low: 12, unit: 'pc', barcode: '8991002103016' },
-  { id: 'p4', name: 'Argentina Corned Beef 150g', price: 42, cost: 35, stock: 12, low: 4, unit: 'pc', barcode: '4800092770019' },
-  { id: 'p5', name: 'Tide Bar 55g', price: 14, stock: 30, low: 8, unit: 'pc', barcode: '4902430735204' },
-  { id: 'p6', name: 'Bear Brand Powdered Milk 33g', price: 15, cost: 12.4, stock: 3, low: 10, unit: 'pc', barcode: '4800361381024' },
+  { id: 'p1', category: 'Drinks', name: 'Coke Mismo 300ml', price: 20, cost: 16.5, stock: 24, low: 6, unit: 'pc', barcode: '4801981101016' },
+  { id: 'p2', category: 'Noodles', name: 'Lucky Me Pancit Canton Kalamansi', price: 18, cost: 14.75, stock: 40, low: 10, unit: 'pc', barcode: '4800016644108' },
+  { id: 'p3', category: 'Coffee', name: 'Kopiko Brown 3-in-1 sachet', price: 9, cost: 7.2, stock: 5, low: 12, unit: 'pc', barcode: '8991002103016' },
+  { id: 'p4', category: 'Canned goods', name: 'Argentina Corned Beef 150g', price: 42, cost: 35, stock: 12, low: 4, unit: 'pc', barcode: '4800092770019' },
+  { id: 'p5', category: 'Household', name: 'Tide Bar 55g', price: 14, stock: 30, low: 8, unit: 'pc', barcode: '4902430735204' },
+  { id: 'p6', category: 'Drinks', name: 'Bear Brand Powdered Milk 33g', price: 15, cost: 12.4, stock: 3, low: 10, unit: 'pc', barcode: '4800361381024' },
   { id: 'p7', name: 'Datu Puti Soy Sauce 200ml', price: 23, cost: 19, stock: 18, low: 6, unit: 'pc', barcode: '4800024570017' },
   { id: 'p8', name: 'Skyflakes Crackers 25g', price: 10, stock: 44, low: 12, unit: 'pc', barcode: '4800016112045' },
   { id: 'q1', name: 'Ice, small bag', price: 10, stock: 0, low: 0, unit: 'pc', barcode: '', quick: true },

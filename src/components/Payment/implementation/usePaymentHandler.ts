@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+
+import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
 
 import { money } from '@/domain/catalog';
 import { usePosStore } from '@/store/pos-store';
@@ -21,7 +23,14 @@ export function usePaymentHandler() {
     refNo,
     setRefNo,
     completeSale,
+    overStock,
+    role,
+    customers,
+    saleCustomerId,
   } = usePosStore();
+
+  const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
+  const hasCustomer = customers.some((c) => c.id === saleCustomerId);
 
   const tenderedValue = Number(tendered || 0);
   const change = tenderedValue - total;
@@ -32,14 +41,25 @@ export function usePaymentHandler() {
       ? tenderedValue >= total && total > 0
       : method === 'split'
         ? total > 0 && splitLeft <= 0.005 && (Number(splitCash) || 0) > 0
-        : true;
+        : method === 'utang'
+          ? hasCustomer
+          : true;
   const canComplete = count > 0 && paymentOk;
+
+  const finish = useCallback(() => {
+    completeSale();
+    router.replace('/sell/receipt');
+  }, [completeSale, router]);
 
   const complete = useCallback(() => {
     if (!canComplete) return;
-    completeSale();
-    router.replace('/sell/receipt');
-  }, [canComplete, completeSale, router]);
+    // Selling past the shelf count: the owner sees the warning; a cashier needs the owner to allow it.
+    if (overStock.length && role !== 'owner') {
+      setPinPurpose('oversell');
+      return;
+    }
+    finish();
+  }, [canComplete, finish, overStock.length, role]);
 
   return {
     back: useCallback(() => router.back(), [router]),
@@ -57,6 +77,24 @@ export function usePaymentHandler() {
     changeColor: change >= 0 && tendered ? color.accentPale : color.textFaint,
     refNo,
     setRefNo,
+    showRef: method === 'wallet' || method === 'split',
+    stockWarning: overStock.length
+      ? {
+          lines: overStock.map(
+            (l) => `${l.name}: selling ${l.qty}, shelf shows ${Math.max(0, l.stock)}`,
+          ),
+          note:
+            role === 'owner'
+              ? 'The shelf count goes below zero until you add stock. Fix the count in Products if it’s wrong.'
+              : 'The owner has to allow this with their PIN.',
+        }
+      : null,
+    pinPurpose,
+    cancelPin: useCallback(() => setPinPurpose(null), []),
+    onPinSuccess: useCallback(() => {
+      setPinPurpose(null);
+      finish();
+    }, [finish]),
     canComplete,
     completeLabel: canComplete
       ? `Complete sale · ${money(total)}`
@@ -66,7 +104,9 @@ export function usePaymentHandler() {
           ? 'Enter cash received'
           : method === 'split'
             ? 'Cover the full total across both'
-            : 'Add an item first',
+            : method === 'utang'
+              ? 'Pick who this is for'
+              : 'Add an item first',
     complete,
   };
 }

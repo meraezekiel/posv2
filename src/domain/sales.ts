@@ -11,7 +11,14 @@ export type SaleItem = {
   /** Price and name are snapshotted for sales rung up in the app. */
   price?: number;
   name?: string;
+  /** How many of `qty` have been refunded. A line can be refunded in parts, never past `qty`. */
+  refunded?: number;
 };
+
+/** Units of a line still sold — what a refund hasn't taken back. */
+export function keptQty(item: SaleItem): number {
+  return Math.max(0, item.qty - (item.refunded ?? 0));
+}
 
 export type SaleRecord = {
   no: string;
@@ -23,6 +30,11 @@ export type SaleRecord = {
   reason?: string;
   /** Cash half of a split payment — the drawer count needs it. */
   cashPart?: number;
+  /** GCash reference number the cashier typed, if any. */
+  refNo?: string;
+  /** The customer an Utang sale is charged to. */
+  customerId?: string;
+  customerName?: string;
   items: SaleItem[];
 };
 
@@ -108,11 +120,13 @@ export function withTimestamp(sale: LegacySaleRecord, now: number = Date.now()):
 /** Optional sample history for a demo, loaded on request from Backup and restore. */
 const SAMPLE_SALES: LegacySaleRecord[] = [
   { no: '#1041', dayIdx: 0, time: '3:12 PM', method: 'Cash', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p2', qty: 3 }, { pid: 'p8', qty: 2 }] },
-  { no: '#1040', dayIdx: 0, time: '2:48 PM', method: 'GCash', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p4', qty: 1 }, { pid: 'p7', qty: 1 }] },
+  { no: '#1040', dayIdx: 0, time: '2:48 PM', method: 'GCash', refNo: '0093 2211 4456', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p4', qty: 1 }, { pid: 'p7', qty: 1 }] },
   { no: '#1039', dayIdx: 0, time: '1:30 PM', method: 'Cash', cashier: 'Owner', status: 'Voided', reason: 'Voided · cashier error', items: [{ pid: 'p1', qty: 2 }] },
-  { no: '#1038', dayIdx: 0, time: '11:05 AM', method: 'Utang', cashier: 'Owner', status: 'Completed', items: [{ pid: 'p6', qty: 4 }, { pid: 'p3', qty: 6 }] },
+  { no: '#1038', dayIdx: 0, time: '11:05 AM', method: 'Utang', customerId: 'c1', customerName: 'Aling Rosa', cashier: 'Owner', status: 'Completed', items: [{ pid: 'p6', qty: 4 }, { pid: 'p3', qty: 6 }] },
   { no: '#1037', dayIdx: 1, time: '6:40 PM', method: 'Cash', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p1', qty: 4 }, { pid: 'p5', qty: 2 }] },
-  { no: '#1036', dayIdx: 1, time: '4:15 PM', method: 'Cash', cashier: 'Ana', status: 'Refunded', reason: 'Refunded · expired stock', items: [{ pid: 'p2', qty: 2 }] },
+  { no: '#1036', dayIdx: 1, time: '4:15 PM', method: 'Cash', cashier: 'Ana', status: 'Refunded', reason: 'Refunded · expired stock', items: [{ pid: 'p2', qty: 2, refunded: 2 }] },
+  { no: '#1033', dayIdx: 2, time: '10:30 AM', method: 'Split', cashPart: 50, cashier: 'Ana', status: 'Completed', items: [{ pid: 'p4', qty: 2 }, { pid: 'p1', qty: 1 }] },
+  { no: '#1031', dayIdx: 3, time: '7:15 PM', method: 'Utang', customerId: 'c2', customerName: 'Mang Jun', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p2', qty: 5 }, { pid: 'p8', qty: 2 }] },
   { no: '#1035', dayIdx: 1, time: '9:22 AM', method: 'GCash', cashier: 'Owner', status: 'Completed', items: [{ pid: 'p4', qty: 2 }, { pid: 'p8', qty: 5 }] },
   { no: '#1029', dayIdx: 4, time: '5:02 PM', method: 'Cash', cashier: 'Ana', status: 'Completed', items: [{ pid: 'p7', qty: 3 }, { pid: 'p3', qty: 8 }] },
   { no: '#1014', dayIdx: 18, time: '12:44 PM', method: 'Cash', cashier: 'Owner', status: 'Completed', items: [{ pid: 'p5', qty: 6 }, { pid: 'p1', qty: 3 }] },

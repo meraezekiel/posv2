@@ -16,15 +16,17 @@ export function useInventoryRowHandler(product: Product) {
   return {
     stockLine: product.quick
       ? 'No barcode · not tracked'
-      : `${product.stock} ${product.unit} on hand · alert at ${product.low}`,
+      : product.stock < 0
+        ? `${-product.stock} ${product.unit} short · sold past the count, add a stock-in`
+        : `${product.stock} ${product.unit} on hand · alert at ${product.low}`,
     stockColor: product.quick
       ? color.textFaint
-      : product.stock === 0
+      : product.stock <= 0
         ? color.accentPale
         : product.stock <= product.low
           ? color.accentSoft
           : color.textFaint,
-    badge: product.quick ? null : product.stock === 0 ? 'OUT' : product.stock <= product.low ? 'LOW' : null,
+    badge: product.quick ? null : product.stock <= 0 ? 'OUT' : product.stock <= product.low ? 'LOW' : null,
     stockIn: useCallback(() => open('in'), [open]),
     adjust: useCallback(() => open('adjust'), [open]),
   };

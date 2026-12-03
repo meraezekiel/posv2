@@ -14,7 +14,7 @@ type CartLineRowProps = {
 
 /** One cart line: name, −/qty/+ stepper, unit price line and line total. */
 export function CartLineRow({ line, onOpen }: CartLineRowProps) {
-  const { unitLine, total, inc, dec } = useCartLineRowHandler(line);
+  const { unitLine, total, stockNote, inc, dec } = useCartLineRowHandler(line);
 
   return (
     <View style={styles.row}>
@@ -46,6 +46,7 @@ export function CartLineRow({ line, onOpen }: CartLineRowProps) {
         </Text>
         <Text style={styles.total}>{total}</Text>
       </View>
+      {stockNote ? <Text style={styles.stockNote}>{stockNote}</Text> : null}
     </View>
   );
 }
@@ -75,4 +76,5 @@ const styles = StyleSheet.create({
   qty: { minWidth: 26, textAlign: 'center', fontFamily: font.medium, fontSize: 13.5, color: color.text },
   unitLine: { flex: 1, fontFamily: font.regular, fontSize: 11.5, color: color.textFaint },
   total: { fontFamily: font.medium, fontSize: 14, color: color.text, ...tabularNums },
+  stockNote: { fontFamily: font.regular, fontSize: 11.5, color: color.accentPale },
 });

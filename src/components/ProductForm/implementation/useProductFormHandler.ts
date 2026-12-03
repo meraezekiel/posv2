@@ -12,6 +12,7 @@ type FormValues = {
   unit: string;
   low: string;
   photo: string;
+  category: string;
 };
 
 /**
@@ -21,7 +22,8 @@ type FormValues = {
 export function useProductFormHandler() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; barcode?: string; addToCart?: string }>();
-  const { products, saveProduct, addProductToCart, isBarcodeTaken, showToast } = usePosStore();
+  const { products, categories, saveProduct, addProductToCart, isBarcodeTaken, showToast } =
+    usePosStore();
 
   const editing = useMemo(
     () => (params.id ? products.find((p) => p.id === params.id) : undefined),
@@ -37,6 +39,7 @@ export function useProductFormHandler() {
     unit: editing?.unit ?? 'pc',
     low: editing ? String(editing.low) : '5',
     photo: editing?.photo ?? '',
+    category: editing?.category ?? '',
   }));
 
   const setField = useCallback((key: keyof FormValues, value: string) => {
@@ -52,6 +55,8 @@ export function useProductFormHandler() {
   const save = useCallback(() => {
     if (!canSave) return;
     const record: Product = {
+      // Keep what this form doesn't show (cost, for one) when editing.
+      ...editing,
       id: editing?.id ?? `n${Date.now()}`,
       name: values.name.trim(),
       price: Number(values.price) || 0,
@@ -61,6 +66,7 @@ export function useProductFormHandler() {
       barcode: values.barcode.trim(),
       quick: !values.barcode.trim(),
       photo: values.photo || undefined,
+      category: values.category || undefined,
     };
     saveProduct(record);
 
@@ -81,6 +87,7 @@ export function useProductFormHandler() {
     cancel,
     values,
     setField,
+    categories,
     generateBarcode,
     warning: isBarcodeTaken(values.barcode.trim(), editing?.id ?? null)
       ? 'That barcode is already on another product. Scanning it will always pick the first one.'

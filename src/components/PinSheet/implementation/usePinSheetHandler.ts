@@ -5,6 +5,13 @@ import { usePosStore } from '@/store/pos-store';
 
 import type { PinPurpose } from './PinSheet';
 
+const WHY: Record<Exclude<PinPurpose, null>, string> = {
+  void: 'Voiding a sale is owner-only. Enter the PIN to continue.',
+  refund: 'Refunds are owner-only. Enter the PIN to continue.',
+  settle: 'Recording an utang payment is owner-only. Enter the PIN to continue.',
+  oversell: 'This sale takes more than the shelf count shows. The owner has to allow it.',
+};
+
 const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'];
 
 type Args = {
@@ -88,10 +95,7 @@ export function usePinSheetHandler({ purpose, onSuccess }: Args) {
   );
 
   return {
-    why:
-      purpose === 'refund'
-        ? 'Refunds are owner-only. Enter the PIN to continue.'
-        : 'Voiding a sale is owner-only. Enter the PIN to continue.',
+    why: WHY[purpose ?? 'void'],
     dots: [0, 1, 2, 3].map((i) => digits.length > i),
     error,
     keys,

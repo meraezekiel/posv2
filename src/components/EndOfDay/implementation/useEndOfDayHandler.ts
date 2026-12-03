@@ -6,9 +6,21 @@ import { SaleRecord, clockLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { color } from '@/theme/tokens';
 
-/** Cash that went into the drawer: cash sales in full, plus the cash half of a split. */
+/**
+ * Cash that went into the drawer: cash sales in full, plus the cash half of a
+ * split. Refunds hand cash back, so the split's cash half never exceeds what's left.
+ */
 function drawerCash(sales: SaleRecord[], saleAmount: (sale: SaleRecord) => number): number {
-  return sales.reduce((n, s) => n + (s.method === 'Cash' ? saleAmount(s) : (s.cashPart ?? 0)), 0);
+  return sales.reduce(
+    (n, s) =>
+      n +
+      (s.method === 'Cash'
+        ? saleAmount(s)
+        : s.method === 'Split'
+          ? Math.min(s.cashPart ?? 0, saleAmount(s))
+          : 0),
+    0,
+  );
 }
 
 export function useEndOfDayHandler() {
@@ -24,6 +36,7 @@ export function useEndOfDayHandler() {
     setEodActual,
     todayClose,
     closeDay,
+    utangPayments,
     showGlobalToast,
   } = usePosStore();
 
@@ -36,7 +49,19 @@ export function useEndOfDayHandler() {
     [sales, today],
   );
 
-  const cashToday = useMemo(() => drawerCash(todaysSales, saleAmount), [saleAmount, todaysSales]);
+  /** Utang paid back today is cash in the drawer too. */
+  const utangToday = useMemo(
+    () =>
+      utangPayments
+        .filter((p) => daysAgo(p.at, today) === 0 && (!todayClose || p.at <= todayClose.closedAt))
+        .reduce((n, p) => n + p.amount, 0),
+    [today, todayClose, utangPayments],
+  );
+
+  const cashToday = useMemo(
+    () => drawerCash(todaysSales, saleAmount) + utangToday,
+    [saleAmount, todaysSales, utangToday],
+  );
 
   /** Sales rung up after the day was closed — on today's list, but not in its count. */
   const afterClose = useMemo(
@@ -75,6 +100,10 @@ export function useEndOfDayHandler() {
     start: startValue,
     setStart: setEodStart,
     cashSales: money(cashSales),
+    cashLabel:
+      !todayClose && utangToday > 0
+        ? `Cash sales + ${money(utangToday)} utang paid`
+        : 'Cash sales today',
     expected: money(expected),
     actual: actualValue,
     setActual: setEodActual,

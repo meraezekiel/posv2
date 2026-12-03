@@ -14,7 +14,7 @@ const FILTERS = [
 
 export function useSalesHistoryHandler() {
   const router = useRouter();
-  const { sales, saleAmount, held, today } = usePosStore();
+  const { sales, saleAmount, itemPrice, held, today } = usePosStore();
   const [filter, setFilter] = useState('All');
 
   // Newest first, each with its day worked out from the sale's own timestamp.
@@ -41,7 +41,12 @@ export function useSalesHistoryHandler() {
           time: clockLabel(sale.at),
           status: sale.status,
           meta: `${sale.items.reduce((n, x) => n + x.qty, 0)} items · ${sale.method} · ${sale.cashier}`,
-          total: money(saleAmount(sale)),
+          // A fully refunded sale is worth 0 now, so show what it was (struck through).
+          total: money(
+            sale.status === 'Refunded'
+              ? sale.items.reduce((n, x) => n + itemPrice(x) * x.qty, 0)
+              : saleAmount(sale),
+          ),
           dayHeader: newDay ? dayLabel(day) : null,
           dayTotal: newDay
             ? money(
@@ -52,7 +57,7 @@ export function useSalesHistoryHandler() {
             : '',
         };
       }),
-    [dated, filtered, saleAmount],
+    [dated, filtered, itemPrice, saleAmount],
   );
 
   const summary = useMemo(() => {

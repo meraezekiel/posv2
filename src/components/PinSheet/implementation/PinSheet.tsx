@@ -5,7 +5,7 @@ import { color, font, radius } from '@/theme/tokens';
 
 import { usePinSheetHandler } from './usePinSheetHandler';
 
-export type PinPurpose = 'void' | 'refund' | null;
+export type PinPurpose = 'void' | 'refund' | 'settle' | 'oversell' | null;
 
 type PinSheetProps = {
   purpose: PinPurpose;
@@ -13,7 +13,7 @@ type PinSheetProps = {
   onSuccess: (purpose: Exclude<PinPurpose, null>) => void;
 };
 
-/** Owner-PIN gate for voids and refunds. Five wrong tries locks it for 30s. */
+/** Owner-PIN gate for voids, refunds, settling utang and overselling. Five wrong tries locks it for 30s. */
 export function PinSheet({ purpose, onCancel, onSuccess }: PinSheetProps) {
   const { why, dots, error, keys, forgot } = usePinSheetHandler({ purpose, onSuccess });
 

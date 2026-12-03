@@ -3,8 +3,11 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { PinSheet } from '@/components/PinSheet/implementation/PinSheet';
+
 import { Keypad } from '../Keypad/implementation/Keypad';
 import { SplitPayment } from '../SplitPayment/implementation/SplitPayment';
+import { UtangCustomer } from '../UtangCustomer/implementation/UtangCustomer';
 import { usePaymentHandler } from './usePaymentHandler';
 
 /** Payment: order summary, method choice, cash pad or e-wallet reference. */
@@ -24,6 +27,11 @@ export function Payment() {
     changeColor,
     refNo,
     setRefNo,
+    showRef,
+    stockWarning,
+    pinPurpose,
+    cancelPin,
+    onPinSuccess,
     canComplete,
     completeLabel,
     complete,
@@ -56,6 +64,18 @@ export function Payment() {
             <Text style={styles.totalValue}>{totalLabel}</Text>
           </View>
         </View>
+
+        {stockWarning ? (
+          <View style={styles.warn}>
+            <Text style={styles.warnTitle}>More than the shelf count</Text>
+            {stockWarning.lines.map((line) => (
+              <Text key={line} style={styles.warnLine}>
+                {line}
+              </Text>
+            ))}
+            <Text style={styles.warnNote}>{stockWarning.note}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.methods}>
           {(
@@ -96,31 +116,25 @@ export function Payment() {
           </View>
         ) : null}
 
-        {method === 'wallet' ? (
-          <View>
-            <Text style={styles.fieldLabel}>Reference number (optional)</Text>
+        {showRef ? (
+          <View style={method === 'split' ? styles.refSpaced : undefined}>
+            <Text style={styles.fieldLabel}>GCash reference number (optional)</Text>
             <TextInput
               value={refNo}
               onChangeText={setRefNo}
               placeholder="e.g. 0093 2211 4456"
               placeholderTextColor={color.textFaint}
               keyboardType="number-pad"
+              accessibilityLabel="GCash reference number"
               style={styles.input}
             />
             <Text style={styles.fieldHint}>
-              Logged manually — the customer pays in their own wallet app, you record it here.
+              The customer pays in their own wallet app. The reference is saved with the sale.
             </Text>
           </View>
         ) : null}
 
-        {method === 'utang' ? (
-          <View style={styles.utang}>
-            <Text style={styles.utangTitle}>Charge to a customer&apos;s tab</Text>
-            <Text style={styles.utangBody}>
-              Pick a customer or add a new one. Owner PIN is required to settle an utang later.
-            </Text>
-          </View>
-        ) : null}
+        {method === 'utang' ? <UtangCustomer /> : null}
       </ScrollView>
 
       <View style={styles.footer}>
@@ -135,6 +149,8 @@ export function Payment() {
           </Text>
         </Pressable>
       </View>
+
+      <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
     </View>
   );
 }
@@ -246,9 +262,18 @@ const styles = StyleSheet.create({
     marginTop: 9,
   },
 
-  utang: { padding: 14, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed', borderColor: color.accentLine },
-  utangTitle: { fontFamily: font.medium, fontSize: 13.5, color: color.text, marginBottom: 5 },
-  utangBody: { fontFamily: font.regular, fontSize: 12, lineHeight: 19, color: color.textDim },
+  refSpaced: { marginTop: 14 },
+  warn: {
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.accentLine,
+    backgroundColor: color.accentInk,
+  },
+  warnTitle: { fontFamily: font.medium, fontSize: 13, color: color.textBright, marginBottom: 4 },
+  warnLine: { fontFamily: font.regular, fontSize: 12, lineHeight: 18, color: color.text },
+  warnNote: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginTop: 6 },
 
   footer: {
     paddingTop: 10,

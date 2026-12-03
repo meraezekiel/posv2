@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
 import { money } from '@/domain/catalog';
-import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
+import { clockLabel, dayLabel, daysAgo, keptQty } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
@@ -23,7 +23,7 @@ export function useProductDetailHandler() {
         ? sales
             .filter((s) => s.status === 'Completed')
             .reduce(
-              (n, s) => n + s.items.filter((i) => i.pid === product.id).reduce((m, i) => m + i.qty, 0),
+              (n, s) => n + s.items.filter((i) => i.pid === product.id).reduce((m, i) => m + keptQty(i), 0),
               0,
             )
         : 0,

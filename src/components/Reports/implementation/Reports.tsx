@@ -20,6 +20,9 @@ export function Reports() {
     byMethod,
     lowCount,
     lowList,
+    utangOwed,
+    utangSub,
+    goUtang,
     eodCta,
     goEod,
     exportCsv,
@@ -64,10 +67,22 @@ export function Reports() {
         <Text style={styles.sectionTitle}>By payment method</Text>
         {byMethod.map((row) => (
           <View key={row.label} style={styles.listRow}>
-            <Text style={styles.listLabel}>{row.label}</Text>
+            <View style={styles.listText}>
+              <Text style={styles.listLabel}>{row.label}</Text>
+              {row.detail ? <Text style={styles.listDetail}>{row.detail}</Text> : null}
+            </View>
             <Text style={styles.listValue}>{row.value}</Text>
           </View>
         ))}
+
+        <Text style={styles.sectionTitle}>Utang owed</Text>
+        <Pressable onPress={goUtang} accessibilityRole="button" accessibilityLabel="Open Utang owed" style={styles.utang}>
+          <View style={styles.listText}>
+            <Text style={styles.utangValue}>{utangOwed}</Text>
+            <Text style={styles.listDetail}>{utangSub}</Text>
+          </View>
+          <Text style={styles.utangGo}>View tabs ›</Text>
+        </Pressable>
 
         <Text style={styles.sectionTitle}>Low stock · {lowCount}</Text>
         {lowList.map((row) => (
@@ -154,7 +169,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.hairlineSoft,
   },
+  listText: { flex: 1, minWidth: 0 },
   listLabel: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 12.5, color: color.text },
+  listDetail: { fontFamily: font.regular, fontSize: 11, color: color.textFaint, marginTop: 3 },
+  utang: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.line,
+    backgroundColor: color.surfaceSunken,
+  },
+  utangValue: { fontFamily: font.medium, fontSize: 18, color: color.text, ...tabularNums },
+  utangGo: { fontFamily: font.medium, fontSize: 12.5, color: color.accentPale },
   listValue: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted, ...tabularNums },
   lowValue: { fontFamily: font.medium, fontSize: 12, color: color.accentPale, ...tabularNums },
 

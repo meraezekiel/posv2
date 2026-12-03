@@ -13,6 +13,7 @@ export function EndOfDay() {
     start,
     setStart,
     cashSales,
+    cashLabel,
     expected,
     actual,
     setActual,
@@ -53,7 +54,7 @@ export function EndOfDay() {
 
         <View style={styles.card}>
           <View style={styles.cardRow}>
-            <Text style={styles.cardLabel}>Cash sales today</Text>
+            <Text style={styles.cardLabel}>{cashLabel}</Text>
             <Text style={styles.cardValue}>{cashSales}</Text>
           </View>
           <View style={styles.cardRow}>

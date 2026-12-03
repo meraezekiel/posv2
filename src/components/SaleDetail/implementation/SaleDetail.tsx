@@ -66,7 +66,10 @@ export function SaleDetail() {
         {items.map((item) => (
           <View key={item.key} style={styles.itemRow}>
             <Text style={styles.itemQty}>{item.qty}×</Text>
-            <Text style={styles.itemName}>{item.name}</Text>
+            <View style={styles.itemText}>
+              <Text style={styles.itemName}>{item.name}</Text>
+              {item.note ? <Text style={styles.itemNote}>{item.note}</Text> : null}
+            </View>
             <Text style={styles.itemTotal}>{item.total}</Text>
           </View>
         ))}
@@ -172,7 +175,9 @@ const styles = StyleSheet.create({
     borderBottomColor: color.hairlineSoft,
   },
   itemQty: { minWidth: 26, fontFamily: font.medium, fontSize: 12.5, color: '#9690c9' },
-  itemName: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 13, color: color.text },
+  itemText: { flex: 1, minWidth: 0 },
+  itemName: { fontFamily: font.regular, fontSize: 13, color: color.text },
+  itemNote: { fontFamily: font.regular, fontSize: 11, color: color.accentPale, marginTop: 2 },
   itemTotal: { fontFamily: font.medium, fontSize: 13, color: color.text, ...tabularNums },
 
   totalRow: {

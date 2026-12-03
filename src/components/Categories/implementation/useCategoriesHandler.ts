@@ -5,7 +5,8 @@ import { usePosStore } from '@/store/pos-store';
 
 export function useCategoriesHandler() {
   const router = useRouter();
-  const { categories, addCategory, renameCategory, moveCategory, showGlobalToast } = usePosStore();
+  const { categories, products, addCategory, renameCategory, moveCategory, showGlobalToast } =
+    usePosStore();
 
   const [selected, setSelected] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -13,6 +14,11 @@ export function useCategoriesHandler() {
   const save = useCallback(() => {
     const value = draft.trim();
     if (!value) return;
+    // Two categories with one name would merge their products on the next rename.
+    if (categories.some((c) => c.toLowerCase() === value.toLowerCase() && c !== selected)) {
+      showGlobalToast('There is already a category with that name');
+      return;
+    }
     if (selected) {
       renameCategory(selected, value);
       showGlobalToast('Category renamed');
@@ -22,14 +28,15 @@ export function useCategoriesHandler() {
     }
     setSelected(null);
     setDraft('');
-  }, [addCategory, draft, renameCategory, selected, showGlobalToast]);
+  }, [addCategory, categories, draft, renameCategory, selected, showGlobalToast]);
 
   return {
     back: useCallback(() => router.back(), [router]),
-    rows: categories.map((name, i) => ({
+    rows: categories.map((name, i) => {
+      const n = products.filter((p) => p.category === name).length;
+      return {
       name,
-      // Placeholder counts, as in the prototype — products carry no category yet.
-      count: `${((i * 3) % 7) + 1} items`,
+      count: n === 1 ? '1 item' : `${n} items`,
       selected: selected === name,
       pick: () => {
         setSelected(name);
@@ -37,7 +44,12 @@ export function useCategoriesHandler() {
       },
       up: () => moveCategory(i, -1),
       down: () => moveCategory(i, 1),
-    })),
+      };
+    }),
+    uncategorized: (() => {
+      const n = products.filter((p) => !p.quick && (!p.category || !categories.includes(p.category))).length;
+      return n ? `${n} ${n === 1 ? 'product has' : 'products have'} no category · set it when you edit a product` : null;
+    })(),
     draft,
     setDraft,
     fieldLabel: selected ? `Rename “${selected}”` : 'New category',

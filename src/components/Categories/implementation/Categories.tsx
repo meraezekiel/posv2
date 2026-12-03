@@ -7,7 +7,7 @@ import { useCategoriesHandler } from './useCategoriesHandler';
 
 /** Add, rename and reorder the product categories. */
 export function Categories() {
-  const { back, rows, draft, setDraft, fieldLabel, saveLabel, canSave, save } =
+  const { back, rows, uncategorized, draft, setDraft, fieldLabel, saveLabel, canSave, save } =
     useCategoriesHandler();
 
   return (
@@ -40,6 +40,8 @@ export function Categories() {
             </Pressable>
           </View>
         ))}
+
+        {uncategorized ? <Text style={styles.note}>{uncategorized}</Text> : null}
 
         <Text style={styles.fieldLabel}>{fieldLabel}</Text>
         <View style={styles.editRow}>
@@ -121,6 +123,7 @@ const styles = StyleSheet.create({
   renameOn: { backgroundColor: color.accentInk, borderColor: color.accent },
   renameText: { fontFamily: font.medium, fontSize: 11.5, color: '#cfd3e5' },
 
+  note: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: 10 },
   fieldLabel: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginTop: 16, marginBottom: 6 },
   editRow: { flexDirection: 'row', gap: 8 },
   input: {

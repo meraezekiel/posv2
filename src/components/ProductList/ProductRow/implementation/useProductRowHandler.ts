@@ -9,7 +9,9 @@ export function useProductRowHandler(product: Product) {
   return {
     stockLine: product.quick
       ? `No barcode · ${product.unit}`
-      : `${product.stock} ${product.unit} in stock`,
+      : product.stock < 0
+        ? `${-product.stock} ${product.unit} short · sold past the count`
+        : `${product.stock} ${product.unit} in stock`,
     low: !product.quick && product.stock <= product.low,
     price: money(product.price),
     // Rows now open the detail page; editing is a button from there.

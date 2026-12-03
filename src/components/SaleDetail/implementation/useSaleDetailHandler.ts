@@ -2,10 +2,29 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { money } from '@/domain/catalog';
-import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
+import { SaleRecord, clockLabel, dayLabel, daysAgo, keptQty } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
+
+/** How the sale was paid, with the GCash reference or the customer it was charged to. */
+function payLine(sale: SaleRecord, amount: number): string {
+  const ref = sale.refNo ? ` · ref ${sale.refNo}` : '';
+  switch (sale.method) {
+    case 'Cash':
+      return 'Paid by Cash · change given at the counter';
+    case 'GCash':
+      return `Paid by GCash${ref || ' · no reference recorded'}`;
+    case 'Split': {
+      const cash = Math.min(sale.cashPart ?? 0, amount);
+      return `Paid by Split · ${money(cash)} cash + ${money(amount - cash)} GCash${ref}`;
+    }
+    case 'Utang':
+      return `On ${sale.customerName ? `${sale.customerName}’s` : 'a customer’s'} tab · Utang`;
+    default:
+      return `Paid by ${sale.method}`;
+  }
+}
 
 export function useSaleDetailHandler() {
   const router = useRouter();
@@ -24,7 +43,9 @@ export function useSaleDetailHandler() {
         key: item.pid,
         qty: item.qty,
         name: item.name || productName(item.pid),
-        total: money(itemPrice(item) * item.qty),
+        // The line total is what is still sold; refunded units are named under it.
+        total: money(itemPrice(item) * keptQty(item)),
+        note: item.refunded ? `${item.refunded} refunded · ${money(itemPrice(item) * item.refunded)}` : null,
       })) ?? [],
     [itemPrice, productName, sale],
   );
@@ -82,15 +103,7 @@ export function useSaleDetailHandler() {
       : '',
     items,
     total: money(sale ? saleAmount(sale) : 0),
-    payLine: sale
-      ? `Paid by ${sale.method}${
-          sale.method === 'Cash'
-            ? ' · change given at the counter'
-            : sale.method === 'GCash'
-              ? ' · reference logged manually'
-              : ' · on the customer’s tab'
-        }`
-      : '',
+    payLine: sale ? payLine(sale, saleAmount(sale)) : '',
     reason: sale?.reason ?? null,
     canVoid,
     lockNote,

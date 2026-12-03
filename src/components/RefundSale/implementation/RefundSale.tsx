@@ -31,24 +31,44 @@ export function RefundSale() {
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         <Text style={styles.intro}>
-          Pick the items going back on the shelf. Stock is added back for each one.
+          Pick the items going back on the shelf, and how many. Stock is added back for each one.
         </Text>
 
         {items.map((item) => (
-          <Pressable
-            key={item.key}
-            onPress={item.toggle}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: item.selected }}
-            style={[styles.item, item.selected && styles.itemOn]}>
-            <View style={[styles.check, item.selected && styles.checkOn]}>
-              <Text style={styles.checkMark}>{item.selected ? '✓' : ''}</Text>
-            </View>
-            <Text style={styles.itemName} numberOfLines={2}>
-              {item.qty}× {item.name}
-            </Text>
-            <Text style={styles.itemTotal}>{item.total}</Text>
-          </Pressable>
+          <View key={item.key} style={[styles.item, item.selected && styles.itemOn, item.disabled && styles.itemDone]}>
+            <Pressable
+              onPress={item.toggle}
+              disabled={item.disabled}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: item.selected, disabled: item.disabled }}
+              accessibilityLabel={`Refund ${item.name}`}
+              style={styles.itemMain}>
+              <View style={[styles.check, item.selected && styles.checkOn]}>
+                <Text style={styles.checkMark}>{item.selected ? '✓' : ''}</Text>
+              </View>
+              <View style={styles.itemText}>
+                <Text style={styles.itemName} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.itemDetail}>{item.detail}</Text>
+              </View>
+              <Text style={styles.itemTotal}>{item.selected ? item.total : ''}</Text>
+            </Pressable>
+            {item.selected && item.canStep ? (
+              <View style={styles.stepRow}>
+                <Text style={styles.stepLabel}>Refund how many?</Text>
+                <Pressable onPress={item.dec} accessibilityRole="button" accessibilityLabel={`One fewer ${item.name}`} style={styles.stepBtn}>
+                  <Text style={styles.stepText}>−</Text>
+                </Pressable>
+                <Text style={styles.stepQty}>
+                  {item.qty} of {item.left}
+                </Text>
+                <Pressable onPress={item.inc} accessibilityRole="button" accessibilityLabel={`One more ${item.name}`} style={styles.stepBtn}>
+                  <Text style={styles.stepText}>+</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
         ))}
 
         <Text style={styles.label}>Reason</Text>
@@ -97,9 +117,6 @@ const styles = StyleSheet.create({
   intro: { fontFamily: font.regular, fontSize: 12, lineHeight: 19, color: color.textDim, marginBottom: 10 },
 
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
     padding: 10,
     marginBottom: 7,
     borderRadius: radius.md,
@@ -107,6 +124,24 @@ const styles = StyleSheet.create({
     borderColor: color.line,
   },
   itemOn: { borderColor: color.accent, backgroundColor: color.accentInk },
+  itemDone: { opacity: 0.5 },
+  itemMain: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  itemText: { flex: 1, minWidth: 0 },
+  itemDetail: { fontFamily: font.regular, fontSize: 11, color: color.textFaint, marginTop: 2 },
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 9, paddingLeft: 30 },
+  stepLabel: { flex: 1, fontFamily: font.regular, fontSize: 11.5, color: color.textDim },
+  stepBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: color.line,
+    backgroundColor: color.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { fontFamily: font.medium, fontSize: 16, color: color.text },
+  stepQty: { minWidth: 52, textAlign: 'center', fontFamily: font.medium, fontSize: 12.5, color: color.text },
   check: {
     width: 20,
     height: 20,
@@ -118,7 +153,7 @@ const styles = StyleSheet.create({
   },
   checkOn: { borderColor: color.accent },
   checkMark: { fontFamily: font.semibold, fontSize: 12, color: color.textBright },
-  itemName: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 13, color: color.text },
+  itemName: { fontFamily: font.regular, fontSize: 13, color: color.text },
   itemTotal: { fontFamily: font.medium, fontSize: 13, color: color.text, ...tabularNums },
 
   label: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginTop: 14, marginBottom: 7 },

@@ -14,6 +14,7 @@ export function ProductForm() {
     cancel,
     values,
     setField,
+    categories,
     generateBarcode,
     warning,
     canSave,
@@ -125,6 +126,23 @@ export function ProductForm() {
           </View>
         </View>
 
+        <Text style={[styles.label, styles.labelSpaced]}>Category</Text>
+        <View style={styles.categories}>
+          {[''].concat(categories).map((name) => {
+            const active = values.category === name;
+            return (
+              <Pressable
+                key={name || 'none'}
+                onPress={() => setField('category', name)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.unit, styles.category, active && styles.unitOn]}>
+                <Text style={[styles.unitText, active && styles.unitTextOn]}>{name || 'None'}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
         {warning ? (
           <View style={styles.warn}>
             <Text style={styles.warnText}>{warning}</Text>
@@ -225,6 +243,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  labelSpaced: { marginTop: 14 },
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
+  // Category chips wrap, so they size to their text instead of sharing a row.
+  category: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 40, paddingHorizontal: 12 },
   unitOn: { backgroundColor: color.accentInk, borderColor: color.accent },
   unitText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
   unitTextOn: { color: color.textBright },

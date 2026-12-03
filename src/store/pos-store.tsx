@@ -17,7 +17,16 @@ import {
   VAT_RATE,
   money,
 } from '@/domain/catalog';
-import { Role, SaleItem, SaleRecord, dayKey, sampleSales, withTimestamp } from '@/domain/sales';
+import { Customer, SAMPLE_CUSTOMERS, UtangPayment } from '@/domain/customers';
+import {
+  Role,
+  SaleItem,
+  SaleRecord,
+  dayKey,
+  keptQty,
+  sampleSales,
+  withTimestamp,
+} from '@/domain/sales';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_USERS,
@@ -63,6 +72,17 @@ type PosStore = {
   completeSale: () => Sale | null;
   startNewSale: () => void;
 
+  /** Cart lines asking for more than the shelf holds (quick items have no stock). */
+  overStock: { id: string; name: string; stock: number; qty: number }[];
+
+  /** Utang: who buys on credit, what they paid back, and who this sale is charged to. */
+  customers: Customer[];
+  utangPayments: UtangPayment[];
+  saleCustomerId: string | null;
+  setSaleCustomerId: (id: string | null) => void;
+  addCustomer: (name: string, phone?: string) => Customer;
+  recordUtangPayment: (customerId: string, amount: number) => void;
+
   saveProduct: (product: Product) => void;
   findByBarcode: (barcode: string) => Product | undefined;
   isBarcodeTaken: (barcode: string, exceptId: string | null) => boolean;
@@ -74,7 +94,8 @@ type PosStore = {
   itemPrice: (item: SaleItem) => number;
   productName: (pid: string) => string;
   voidSale: (no: string, reason: string) => void;
-  refundSale: (no: string, items: SaleItem[], reason: string, partial: boolean) => number;
+  /** Refunds `qty` of each picked line; returns the amount given back. */
+  refundSale: (no: string, picks: { pid: string; qty: number }[], reason: string) => number;
   applyStockChange: (productId: string, delta: number, cost?: number) => void;
 
   role: Role;
@@ -165,6 +186,9 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const [today, setToday] = useState(() => dayKey(Date.now()));
   const [eod, setEod] = useState<EodDraft>(() => ({ day: dayKey(Date.now()), start: '', actual: '' }));
   const [closedDays, setClosedDays] = useState<DayClose[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [utangPayments, setUtangPayments] = useState<UtangPayment[]>([]);
+  const [saleCustomerId, setSaleCustomerId] = useState<string | null>(null);
   const [vatEnabled, setVatEnabled] = useState(true);
 
   const [onboarded, setOnboarded] = useState(false);
@@ -213,6 +237,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
         if (saved.backupLast) setBackupLast(saved.backupLast);
         if (saved.eod) setEod(saved.eod);
         if (saved.closedDays) setClosedDays(saved.closedDays);
+        if (saved.customers) setCustomers(saved.customers);
+        if (saved.utangPayments) setUtangPayments(saved.utangPayments);
       }
       setHydrated(true);
     });
@@ -241,6 +267,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       backupLast,
       eod,
       closedDays,
+      customers,
+      utangPayments,
     });
   }, [
     hydrated,
@@ -260,6 +288,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     backupLast,
     eod,
     closedDays,
+    customers,
+    utangPayments,
   ]);
 
   // Rolls "today" over at midnight, so a phone left on overnight starts a new
@@ -283,6 +313,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
 
   const addProductToCart = useCallback(
     (product: Product, note?: string) => {
+      const inCart = cart.find((l) => l.id === product.id)?.qty ?? 0;
       setCart((prev) => {
         const i = prev.findIndex((l) => l.id === product.id);
         if (i >= 0) {
@@ -294,9 +325,15 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
           { id: product.id, name: product.name, price: product.price, unit: product.unit, qty: 1 },
         ]);
       });
-      showToast(`${note || '+1 '}${product.name} · ${money(product.price)}`);
+      // Selling past the shelf count is allowed, but never silently.
+      const over = !product.quick && inCart + 1 > product.stock;
+      showToast(
+        over
+          ? `Only ${Math.max(0, product.stock)} left on the shelf · ${product.name}`
+          : `${note || '+1 '}${product.name} · ${money(product.price)}`,
+      );
     },
-    [showToast],
+    [cart, showToast],
   );
 
   const incLine = useCallback((id: string) => {
@@ -334,6 +371,17 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
 
   const count = useMemo(() => cart.reduce((n, l) => n + l.qty, 0), [cart]);
 
+  const overStock = useMemo(
+    () =>
+      cart.flatMap((l) => {
+        const product = products.find((p) => p.id === l.id);
+        return product && !product.quick && l.qty > product.stock
+          ? [{ id: l.id, name: l.name, stock: product.stock, qty: l.qty }]
+          : [];
+      }),
+    [cart, products],
+  );
+
   const completeSale = useCallback(() => {
     const change = Number(tendered || 0) - totals.total;
     const label =
@@ -345,6 +393,9 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
             ? 'Split'
             : 'Utang';
     const cashPart = method === 'split' ? Number(splitCash) || 0 : 0;
+    const customer =
+      method === 'utang' ? customers.find((c) => c.id === saleCustomerId) : undefined;
+    const ref = method === 'wallet' || method === 'split' ? refNo.trim() : '';
     const next: Sale = {
       no: `#${saleSeq}`,
       total: totals.total,
@@ -361,6 +412,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
         at: Date.now(),
         method: label,
         cashPart,
+        ...(ref ? { refNo: ref } : {}),
+        ...(customer ? { customerId: customer.id, customerName: customer.name } : {}),
         cashier: currentUser === OWNER_NAME ? 'Owner' : currentUser,
         status: 'Completed' as const,
         items: cart.map((l) => ({ pid: l.id, qty: l.qty, price: l.price, name: l.name })),
@@ -370,11 +423,23 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setProducts((prev) =>
       prev.map((p) => {
         const hit = cart.find((l) => l.id === p.id);
-        return hit && !p.quick ? { ...p, stock: Math.max(0, p.stock - hit.qty) } : p;
+        // Not clamped at 0: a negative count shows the shelf is short, rather than hiding it.
+        return hit && !p.quick ? { ...p, stock: p.stock - hit.qty } : p;
       }),
     );
     return next;
-  }, [cart, currentUser, method, saleSeq, splitCash, tendered, totals.total]);
+  }, [
+    cart,
+    currentUser,
+    customers,
+    method,
+    refNo,
+    saleCustomerId,
+    saleSeq,
+    splitCash,
+    tendered,
+    totals.total,
+  ]);
 
   const productName = useCallback(
     (pid: string) => products.find((p) => p.id === pid)?.name ?? 'Item',
@@ -388,7 +453,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const saleAmount = useCallback(
-    (sale: SaleRecord) => sale.items.reduce((n, i) => n + itemPrice(i) * i.qty, 0),
+    // What the sale is still worth: refunded units are taken off.
+    (sale: SaleRecord) => sale.items.reduce((n, i) => n + itemPrice(i) * keptQty(i), 0),
     [itemPrice],
   );
 
@@ -406,7 +472,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     (no: string, reason: string) => {
       const target = sales.find((s) => s.no === no);
       if (!target) return;
-      restock(target.items);
+      // Only what is still sold goes back; refunded units were restocked already.
+      restock(target.items.map((i) => ({ ...i, qty: keptQty(i) })));
       setSales((prev) =>
         prev.map((s) =>
           s.no === no ? { ...s, status: 'Voided' as const, reason: `Voided · ${reason.toLowerCase()}` } : s,
@@ -417,23 +484,55 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const refundSale = useCallback(
-    (no: string, items: SaleItem[], reason: string, partial: boolean) => {
-      const amount = items.reduce((n, i) => n + itemPrice(i) * i.qty, 0);
-      restock(items);
+    (no: string, picks: { pid: string; qty: number }[], reason: string) => {
+      const target = sales.find((s) => s.no === no);
+      if (!target) return 0;
+      // Clamp each pick to what is left on its line, so nothing is refunded twice.
+      const items = target.items.map((item) => {
+        const pick = picks.find((p) => p.pid === item.pid);
+        const qty = pick ? Math.min(Math.max(0, Math.floor(pick.qty)), keptQty(item)) : 0;
+        return { item, qty };
+      });
+      const amount = items.reduce((n, { item, qty }) => n + itemPrice(item) * qty, 0);
+      if (amount <= 0) return 0;
+      restock(items.filter(({ qty }) => qty > 0).map(({ item, qty }) => ({ ...item, qty })));
+      const nextItems = items.map(({ item, qty }) =>
+        qty > 0 ? { ...item, refunded: (item.refunded ?? 0) + qty } : item,
+      );
+      const all = nextItems.every((i) => keptQty(i) === 0);
+      const note = `${all ? 'Refunded' : 'Partly refunded'} · ${reason.toLowerCase()} · ${money(amount)}`;
       setSales((prev) =>
         prev.map((s) =>
           s.no === no
             ? {
                 ...s,
-                status: 'Refunded' as const,
-                reason: `${partial ? 'Partly refunded · ' : 'Refunded · '}${reason.toLowerCase()} · ${money(amount)}`,
+                items: nextItems,
+                // A partly refunded sale stays Completed, so its kept items still count.
+                status: all ? ('Refunded' as const) : s.status,
+                reason: s.reason ? `${s.reason}\n${note}` : note,
               }
             : s,
         ),
       );
       return amount;
     },
-    [itemPrice, restock],
+    [itemPrice, restock, sales],
+  );
+
+  const addCustomer = useCallback((name: string, phone?: string) => {
+    const customer: Customer = { id: `c${Date.now()}`, name: name.trim(), ...(phone?.trim() ? { phone: phone.trim() } : {}) };
+    setCustomers((prev) => prev.concat([customer]));
+    return customer;
+  }, []);
+
+  const recordUtangPayment = useCallback(
+    (customerId: string, amount: number) => {
+      if (!(amount > 0)) return;
+      setUtangPayments((prev) =>
+        prev.concat([{ id: `u${Date.now()}`, customerId, amount, at: Date.now(), by: currentUser }]),
+      );
+    },
+    [currentUser],
   );
 
   const applyStockChange = useCallback((productId: string, delta: number, cost?: number) => {
@@ -463,6 +562,9 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setVatEnabled(true);
     setEod({ day: dayKey(Date.now()), start: '', actual: '' });
     setClosedDays([]);
+    setCustomers([]);
+    setUtangPayments([]);
+    setSaleCustomerId(null);
     setCurrentUser(OWNER_NAME);
     setRole('owner');
     setMethod('cash');
@@ -558,6 +660,10 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const loadSampleData = useCallback(() => {
     setProducts(SAMPLE_PRODUCTS.map((p) => ({ ...p })));
     setSales(sampleSales());
+    // The sample Utang sales are charged to these customers.
+    setCustomers((prev) =>
+      prev.concat(SAMPLE_CUSTOMERS.filter((c) => !prev.some((p) => p.id === c.id))),
+    );
     setSaleSeq((n) => Math.max(n, 1042));
     setCart([]);
     setHeld([]);
@@ -570,6 +676,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setSplitWallet('');
     setRefNo('');
     setMethod('cash');
+    setSaleCustomerId(null);
     setToast(null);
   }, []);
 
@@ -620,6 +727,13 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       setRefNo,
       completeSale,
       startNewSale,
+      overStock,
+      customers,
+      utangPayments,
+      saleCustomerId,
+      setSaleCustomerId,
+      addCustomer,
+      recordUtangPayment,
       saveProduct,
       findByBarcode,
       isBarcodeTaken,
@@ -656,8 +770,11 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       setOwnerPin,
       categories,
       addCategory: (name: string) => setCategories((prev) => prev.concat([name])),
-      renameCategory: (from: string, to: string) =>
-        setCategories((prev) => prev.map((c) => (c === from ? to : c))),
+      renameCategory: (from: string, to: string) => {
+        setCategories((prev) => prev.map((c) => (c === from ? to : c)));
+        // Products follow their category's new name.
+        setProducts((prev) => prev.map((p) => (p.category === from ? { ...p, category: to } : p)));
+      },
       moveCategory,
       held,
       holdCart,
@@ -702,6 +819,12 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       setTendered,
       completeSale,
       startNewSale,
+      overStock,
+      customers,
+      utangPayments,
+      saleCustomerId,
+      addCustomer,
+      recordUtangPayment,
       saveProduct,
       findByBarcode,
       isBarcodeTaken,

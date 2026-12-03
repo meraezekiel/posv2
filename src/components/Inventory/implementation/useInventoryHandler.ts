@@ -20,7 +20,7 @@ export function useInventoryHandler() {
     () =>
       products.filter((p) => {
         if (filter === 'Low') return !p.quick && p.stock <= p.low && p.stock > 0;
-        if (filter === 'Out') return !p.quick && p.stock === 0;
+        if (filter === 'Out') return !p.quick && p.stock <= 0;
         return true;
       }),
     [filter, products],
@@ -29,7 +29,7 @@ export function useInventoryHandler() {
   return {
     back: useCallback(() => router.back(), [router]),
     summary: `${tracked.filter((p) => p.stock <= p.low).length} low · ${
-      tracked.filter((p) => p.stock === 0).length
+      tracked.filter((p) => p.stock <= 0).length
     } out`,
     filters: FILTERS,
     filter,

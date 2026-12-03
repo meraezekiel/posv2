@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { CartLine, Product } from '@/domain/catalog';
+import type { Customer, UtangPayment } from '@/domain/customers';
 import type { SaleRecord } from '@/domain/sales';
 import type {
   DayClose,
@@ -39,6 +40,9 @@ export type PersistedState = {
   eod: EodDraft;
   /** One record per closed day. */
   closedDays: DayClose[];
+  /** Customers who buy on Utang, and what they've paid back. */
+  customers: Customer[];
+  utangPayments: UtangPayment[];
 };
 
 export async function loadState(): Promise<Partial<PersistedState> | null> {
