@@ -3,16 +3,20 @@ import { useCallback, useMemo } from 'react';
 
 import { money } from '@/domain/catalog';
 import { clockLabel, dayLabel, daysAgo, keptQty } from '@/domain/sales';
+import { productHistory } from '@/domain/stock';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
 
-type StockMove = { delta: string; label: string; when: string; color: string };
+type StockMove = { key: string; delta: string; label: string; when: string; color: string };
+
+/** The newest lines shown; the starting count is always kept at the bottom. */
+const HISTORY_LINES = 30;
 
 export function useProductDetailHandler() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { products, sales, deleteProduct, showGlobalToast, today } = usePosStore();
+  const { products, sales, stockMoves, deleteProduct, showGlobalToast, today } = usePosStore();
   const { askConfirm } = useUiStore();
 
   const product = useMemo(() => products.find((p) => p.id === id) ?? null, [id, products]);
@@ -30,31 +34,25 @@ export function useProductDetailHandler() {
     [product, sales],
   );
 
-  /** One seeded restock line, then every sale that touched this product. */
-  const moves = useMemo<StockMove[]>(() => {
-    if (!product) return [];
-    const seeded: StockMove = {
-      delta: `+${product.stock + sold > 0 ? 24 : 0}`,
-      label: 'Stock in · wholesale run',
-      when: '5 days ago',
-      color: color.accentSoft,
+  /** Real history: sales, stock-ins, adjustments and returns, newest first. */
+  const history = useMemo(() => {
+    // Quick items aren't counted on a shelf, so they have no stock history.
+    if (!product || product.quick) return { moves: [] as StockMove[], more: 0 };
+    const entries = productHistory(product, sales, stockMoves);
+    const opening = entries.find((e) => e.at == null);
+    const dated = entries.filter((e) => e.at != null);
+    const shown = dated.slice(0, HISTORY_LINES).concat(opening ? [opening] : []);
+    return {
+      moves: shown.map((e) => ({
+        key: e.key,
+        delta: `${e.delta > 0 ? '+' : '−'}${Math.abs(e.delta)}`,
+        label: e.label,
+        when: e.at == null ? 'when added' : `${dayLabel(daysAgo(e.at, today)).toLowerCase()} ${clockLabel(e.at)}`,
+        color: e.delta > 0 ? color.accentSoft : color.textDim,
+      })),
+      more: Math.max(0, dated.length - HISTORY_LINES),
     };
-    return [seeded].concat(
-      sales
-        .filter((s) => s.items.some((i) => i.pid === product.id))
-        .slice(0, 5)
-        .map((s) => {
-          const item = s.items.find((i) => i.pid === product.id)!;
-          const cameBack = s.status !== 'Completed';
-          return {
-            delta: `${cameBack ? '+' : '−'}${item.qty}`,
-            label: `${cameBack ? `${s.status} back · ` : 'Sold · '}${s.no}`,
-            when: `${dayLabel(daysAgo(s.at, today)).toLowerCase()} ${clockLabel(s.at)}`,
-            color: cameBack ? color.accentSoft : color.textDim,
-          };
-        }),
-    );
-  }, [product, sales, sold, today]);
+  }, [product, sales, stockMoves, today]);
 
   const remove = useCallback(() => {
     if (!product) return;
@@ -91,7 +89,14 @@ export function useProductDetailHandler() {
           { value: `${product.low} ${product.unit}`, label: 'low-stock alert', color: color.text },
         ]
       : [],
-    moves,
+    moves: history.moves,
+    historyNote: product?.quick
+      ? 'Quick items are sold without a shelf count, so there is no stock history.'
+      : history.more
+        ? `Showing the latest ${HISTORY_LINES} · ${history.more} older not shown`
+        : history.moves.length
+          ? null
+          : 'Nothing has moved yet.',
     edit: useCallback(
       () => product && router.push({ pathname: '/products/form', params: { id: product.id } }),
       [product, router],

@@ -1,36 +1,86 @@
 import { useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 
+import { backupSummary, lastBackupLabel, makeBackup, readBackup } from '@/domain/backup';
+import { pickTextFile, shareTextFile } from '@/domain/output';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 
 export function useBackupSettingsHandler() {
   const router = useRouter();
-  const { backupLast, setBackupLast, showGlobalToast, resetAll, loadSampleData } = usePosStore();
-  const { askConfirm, runBusy } = useUiStore();
+  const {
+    backupLast,
+    setBackupLast,
+    showGlobalToast,
+    resetAll,
+    loadSampleData,
+    snapshot,
+    restoreSnapshot,
+    products,
+    sales,
+    today,
+  } = usePosStore();
+  const { askConfirm } = useUiStore();
+  const [working, setWorking] = useState(false);
+
+  const backup = useCallback(async () => {
+    if (working) return;
+    setWorking(true);
+    try {
+      const now = Date.now();
+      // The file records this backup as the latest, so a restore shows the right date.
+      const { fileName, text } = makeBackup({ ...snapshot(), backupLast: String(now) }, now);
+      const result = await shareTextFile(fileName, text, 'application/json');
+      if (result === 'unavailable') {
+        showGlobalToast('Saving files isn’t available on this phone');
+        return;
+      }
+      setBackupLast(String(now));
+      showGlobalToast(
+        result === 'downloaded' ? `${fileName} downloaded` : 'Backup ready — save it to Drive or send it to yourself',
+      );
+    } catch {
+      showGlobalToast('Couldn’t write the backup — try again');
+    } finally {
+      setWorking(false);
+    }
+  }, [setBackupLast, showGlobalToast, snapshot, working]);
+
+  /** Pick the file first, check it, then ask before anything is replaced. */
+  const restore = useCallback(async () => {
+    if (working) return;
+    setWorking(true);
+    try {
+      const picked = await pickTextFile();
+      if (!picked) return;
+      const read = readBackup(picked.text);
+      if (!read.ok) {
+        showGlobalToast(read.error);
+        return;
+      }
+      askConfirm({
+        title: 'Restore this backup?',
+        body: `${backupSummary(read.backup)}.\n\nEverything on this phone is replaced by it — sales rung up since then are lost. Everyone signs in again afterwards.`,
+        label: 'Replace with the backup',
+        action: () => {
+          restoreSnapshot(read.backup.data);
+          showGlobalToast('Backup restored · sign in again');
+          router.replace('/login');
+        },
+      });
+    } catch {
+      showGlobalToast('Couldn’t open that file — try again');
+    } finally {
+      setWorking(false);
+    }
+  }, [askConfirm, restoreSnapshot, router, showGlobalToast, working]);
 
   return {
-    state: `Last backup ${backupLast}`,
-    sub: 'Products, sales and settings · about 240 KB',
-    backup: useCallback(
-      () =>
-        runBusy('Writing backup…', 1400, () => {
-          setBackupLast('just now');
-          showGlobalToast('Backup saved to this phone');
-        }),
-      [runBusy, setBackupLast, showGlobalToast],
-    ),
-    restore: useCallback(
-      () =>
-        askConfirm({
-          title: 'Restore from a backup?',
-          body: "Everything on this phone is replaced by the backup's data. Sales rung up since then are lost.",
-          label: 'Choose a file',
-          action: () =>
-            runBusy('Restoring…', 1500, () => showGlobalToast('Restored from the 2-day-old backup')),
-        }),
-      [askConfirm, runBusy, showGlobalToast],
-    ),
+    state: lastBackupLabel(backupLast, today),
+    sub: `${products.length} products · ${sales.length} sales · settings, users and Utang. Photos stay on this phone.`,
+    working,
+    backup: () => void backup(),
+    restore: () => void restore(),
     /** A new store starts empty; sample products and sales are only for a demo. */
     loadSample: useCallback(
       () =>

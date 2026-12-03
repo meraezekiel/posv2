@@ -39,7 +39,8 @@ import {
   StoreProfile,
   StoreUser,
 } from '@/domain/settings';
-import { clearState, loadState, saveState } from '@/store/persistence';
+import { StockMove } from '@/domain/stock';
+import { PersistedState, clearState, loadState, saveState } from '@/store/persistence';
 
 /** Everything the Sell, Payment, Receipt and Products screens share. */
 type PosStore = {
@@ -96,7 +97,14 @@ type PosStore = {
   voidSale: (no: string, reason: string) => void;
   /** Refunds `qty` of each picked line; returns the amount given back. */
   refundSale: (no: string, picks: { pid: string; qty: number }[], reason: string) => number;
-  applyStockChange: (productId: string, delta: number, cost?: number) => void;
+  /** A stock-in (`cost` optional) or an adjustment (`reason` required by the form). */
+  applyStockChange: (
+    productId: string,
+    delta: number,
+    change: { kind: 'in' | 'adjust'; cost?: number; reason?: string },
+  ) => void;
+  /** Stock-ins, adjustments and items back from voids and refunds. */
+  stockMoves: StockMove[];
 
   role: Role;
 
@@ -155,8 +163,13 @@ type PosStore = {
   setUserPin: (index: number, pin: string) => void;
   /** Replaces products and sales with the prototype's sample data, for a demo. */
   loadSampleData: () => void;
+  /** When the last backup file was made (epoch ms as a string), or 'never'. */
   backupLast: string;
   setBackupLast: (value: string) => void;
+  /** Everything a backup file holds, as it is right now. */
+  snapshot: () => PersistedState;
+  /** Replaces everything with a backup's data and signs out. */
+  restoreSnapshot: (data: Partial<PersistedState>) => void;
 
   /** True once the saved state has been read back from the phone. */
   hydrated: boolean;
@@ -212,6 +225,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   });
   const [users, setUsers] = useState<StoreUser[]>(DEFAULT_USERS);
   const [backupLast, setBackupLast] = useState('never');
+  const [stockMoves, setStockMoves] = useState<StockMove[]>([]);
   /** False until the saved state has been read back, so nothing renders early. */
   const [hydrated, setHydrated] = useState(false);
 
@@ -219,33 +233,38 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     loadState().then((saved) => {
       if (cancelled) return;
-      if (saved) {
-        if (saved.onboarded != null) setOnboarded(saved.onboarded);
-        if (saved.store) setStoreState(saved.store);
-        if (saved.vatEnabled != null) setVatEnabled(saved.vatEnabled);
-        if (saved.ownerPin) setOwnerPin(saved.ownerPin);
-        if (saved.products) setProducts(saved.products);
-        if (saved.cart) setCart(saved.cart);
-        // Older saves have no timestamps; pin them to the day they claimed.
-        if (saved.sales) setSales(saved.sales.map((sale) => withTimestamp(sale)));
-        if (saved.saleSeq != null) setSaleSeq(saved.saleSeq);
-        if (saved.categories) setCategories(saved.categories);
-        if (saved.held) setHeld(saved.held);
-        if (saved.printer) setPrinterState(saved.printer);
-        if (saved.scanner) setScannerState(saved.scanner);
-        if (saved.users) setUsers(saved.users);
-        if (saved.backupLast) setBackupLast(saved.backupLast);
-        if (saved.eod) setEod(saved.eod);
-        if (saved.closedDays) setClosedDays(saved.closedDays);
-        if (saved.customers) setCustomers(saved.customers);
-        if (saved.utangPayments) setUtangPayments(saved.utangPayments);
-      }
+      if (saved) applySaved(saved);
       setHydrated(true);
     });
     return () => {
       cancelled = true;
     };
+    // applySaved only calls state setters, which never change.
   }, []);
+
+  /** Puts a saved or restored state into the store; missing fields keep their value. */
+  function applySaved(saved: Partial<PersistedState>) {
+    if (saved.onboarded != null) setOnboarded(saved.onboarded);
+    if (saved.store) setStoreState(saved.store);
+    if (saved.vatEnabled != null) setVatEnabled(saved.vatEnabled);
+    if (saved.ownerPin) setOwnerPin(saved.ownerPin);
+    if (saved.products) setProducts(saved.products);
+    if (saved.cart) setCart(saved.cart);
+    // Older saves have no timestamps; pin them to the day they claimed.
+    if (saved.sales) setSales(saved.sales.map((sale) => withTimestamp(sale)));
+    if (saved.saleSeq != null) setSaleSeq(saved.saleSeq);
+    if (saved.categories) setCategories(saved.categories);
+    if (saved.held) setHeld(saved.held);
+    if (saved.printer) setPrinterState(saved.printer);
+    if (saved.scanner) setScannerState(saved.scanner);
+    if (saved.users) setUsers(saved.users);
+    if (saved.backupLast) setBackupLast(saved.backupLast);
+    if (saved.eod) setEod(saved.eod);
+    if (saved.closedDays) setClosedDays(saved.closedDays);
+    if (saved.customers) setCustomers(saved.customers);
+    if (saved.utangPayments) setUtangPayments(saved.utangPayments);
+    if (saved.stockMoves) setStockMoves(saved.stockMoves);
+  }
 
   // Every change lands on disk shortly after it happens.
   useEffect(() => {
@@ -269,6 +288,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       closedDays,
       customers,
       utangPayments,
+      stockMoves,
     });
   }, [
     hydrated,
@@ -290,6 +310,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     closedDays,
     customers,
     utangPayments,
+    stockMoves,
   ]);
 
   // Rolls "today" over at midnight, so a phone left on overnight starts a new
@@ -412,6 +433,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
         at: Date.now(),
         method: label,
         cashPart,
+        ...(method === 'cash' ? { tendered: Number(tendered || 0), change: Math.max(0, change) } : {}),
         ...(ref ? { refNo: ref } : {}),
         ...(customer ? { customerId: customer.id, customerName: customer.name } : {}),
         cashier: currentUser === OWNER_NAME ? 'Owner' : currentUser,
@@ -458,22 +480,45 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     [itemPrice],
   );
 
-  /** Puts the given items back on the shelf — shared by void and refund. */
-  const restock = useCallback((items: SaleItem[]) => {
-    setProducts((prev) =>
-      prev.map((p) => {
-        const hit = items.find((i) => i.pid === p.id);
-        return hit ? { ...p, stock: p.stock + hit.qty } : p;
-      }),
-    );
-  }, []);
+  /** Puts the given items back on the shelf — shared by void and refund — and logs it. */
+  const restock = useCallback(
+    (items: SaleItem[], kind: 'void' | 'refund', saleNo: string) => {
+      const counted = items.filter((i) => {
+        const product = products.find((p) => p.id === i.pid);
+        // Quick items have no shelf count, so nothing goes back.
+        return i.qty > 0 && product && !product.quick;
+      });
+      if (!counted.length) return;
+      setProducts((prev) =>
+        prev.map((p) => {
+          const hit = counted.find((i) => i.pid === p.id);
+          return hit ? { ...p, stock: p.stock + hit.qty } : p;
+        }),
+      );
+      const at = Date.now();
+      setStockMoves((prev) =>
+        prev.concat(
+          counted.map((i, n) => ({
+            id: `m${at}-${n}`,
+            pid: i.pid,
+            delta: i.qty,
+            kind,
+            at,
+            by: currentUser,
+            saleNo,
+          })),
+        ),
+      );
+    },
+    [currentUser, products],
+  );
 
   const voidSale = useCallback(
     (no: string, reason: string) => {
       const target = sales.find((s) => s.no === no);
       if (!target) return;
       // Only what is still sold goes back; refunded units were restocked already.
-      restock(target.items.map((i) => ({ ...i, qty: keptQty(i) })));
+      restock(target.items.map((i) => ({ ...i, qty: keptQty(i) })), 'void', no);
       setSales((prev) =>
         prev.map((s) =>
           s.no === no ? { ...s, status: 'Voided' as const, reason: `Voided · ${reason.toLowerCase()}` } : s,
@@ -495,7 +540,11 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       });
       const amount = items.reduce((n, { item, qty }) => n + itemPrice(item) * qty, 0);
       if (amount <= 0) return 0;
-      restock(items.filter(({ qty }) => qty > 0).map(({ item, qty }) => ({ ...item, qty })));
+      restock(
+        items.filter(({ qty }) => qty > 0).map(({ item, qty }) => ({ ...item, qty })),
+        'refund',
+        no,
+      );
       const nextItems = items.map(({ item, qty }) =>
         qty > 0 ? { ...item, refunded: (item.refunded ?? 0) + qty } : item,
       );
@@ -535,15 +584,39 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     [currentUser],
   );
 
-  const applyStockChange = useCallback((productId: string, delta: number, cost?: number) => {
-    setProducts((prev) =>
-      prev.map((p) =>
-        p.id === productId
-          ? { ...p, stock: Math.max(0, p.stock + delta), cost: cost != null && cost > 0 ? cost : p.cost }
-          : p,
-      ),
-    );
-  }, []);
+  const applyStockChange = useCallback(
+    (
+      productId: string,
+      delta: number,
+      change: { kind: 'in' | 'adjust'; cost?: number; reason?: string },
+    ) => {
+      const product = products.find((p) => p.id === productId);
+      if (!product || !delta) return;
+      // A count-down stops at zero, unless the shelf was already short from overselling.
+      const next = delta < 0 ? Math.max(Math.min(product.stock, 0), product.stock + delta) : product.stock + delta;
+      const applied = next - product.stock;
+      const cost = change.cost != null && change.cost > 0 ? change.cost : undefined;
+      setProducts((prev) =>
+        prev.map((p) => (p.id === productId ? { ...p, stock: next, cost: cost ?? p.cost } : p)),
+      );
+      if (!applied) return;
+      setStockMoves((prev) =>
+        prev.concat([
+          {
+            id: `m${Date.now()}`,
+            pid: productId,
+            delta: applied,
+            kind: change.kind,
+            at: Date.now(),
+            by: currentUser,
+            ...(change.reason ? { reason: change.reason } : {}),
+            ...(cost != null ? { cost } : {}),
+          },
+        ]),
+      );
+    },
+    [currentUser, products],
+  );
 
   const resetAll = useCallback(() => {
     void clearState();
@@ -564,6 +637,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setClosedDays([]);
     setCustomers([]);
     setUtangPayments([]);
+    setStockMoves([]);
     setSaleCustomerId(null);
     setCurrentUser(OWNER_NAME);
     setRole('owner');
@@ -665,6 +739,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       prev.concat(SAMPLE_CUSTOMERS.filter((c) => !prev.some((p) => p.id === c.id))),
     );
     setSaleSeq((n) => Math.max(n, 1042));
+    // The sample products replace the old ones, so their stock history goes too.
+    setStockMoves([]);
     setCart([]);
     setHeld([]);
   }, []);
@@ -698,6 +774,72 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       !!barcode && products.some((p) => p.barcode === barcode && p.id !== exceptId),
     [products],
   );
+
+  const snapshot = useCallback(
+    (): PersistedState => ({
+      onboarded,
+      store,
+      vatEnabled,
+      ownerPin,
+      products,
+      cart,
+      sales,
+      saleSeq,
+      categories,
+      held,
+      printer,
+      scanner,
+      users,
+      backupLast,
+      eod,
+      closedDays,
+      customers,
+      utangPayments,
+      stockMoves,
+    }),
+    [
+      onboarded,
+      store,
+      vatEnabled,
+      ownerPin,
+      products,
+      cart,
+      sales,
+      saleSeq,
+      categories,
+      held,
+      printer,
+      scanner,
+      users,
+      backupLast,
+      eod,
+      closedDays,
+      customers,
+      utangPayments,
+      stockMoves,
+    ],
+  );
+
+  const restoreSnapshot = useCallback((data: Partial<PersistedState>) => {
+    // Lists a backup doesn't carry are emptied, not left over from this phone.
+    setProducts([]);
+    setSales([]);
+    setCart([]);
+    setCustomers([]);
+    setUtangPayments([]);
+    setStockMoves([]);
+    setClosedDays([]);
+    setHeld([]);
+    applySaved(data);
+    startNewSale();
+    setSale(null);
+    // The restored users and PINs may differ, so everyone signs in again.
+    setSignedIn(false);
+    setCurrentUser(OWNER_NAME);
+    setRole('owner');
+    // applySaved and startNewSale only touch state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const value = useMemo<PosStore>(
     () => ({
@@ -744,6 +886,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       voidSale,
       refundSale,
       applyStockChange,
+      stockMoves,
       role,
       today,
       eodStart: eodToday.start,
@@ -795,6 +938,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       loadSampleData,
       backupLast,
       setBackupLast,
+      snapshot,
+      restoreSnapshot,
       hydrated,
       resetAll,
     }),
@@ -835,6 +980,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       voidSale,
       refundSale,
       applyStockChange,
+      stockMoves,
       role,
       today,
       eodToday,
@@ -864,6 +1010,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       setUserPin,
       loadSampleData,
       backupLast,
+      snapshot,
+      restoreSnapshot,
       hydrated,
       resetAll,
     ],

@@ -1,57 +1,39 @@
 import { useCallback } from 'react';
+import { Linking, Platform } from 'react-native';
 
-import { PRINTER_DEVICES } from '@/domain/settings';
+import { useReceiptOutput } from '@/hooks/use-receipt-output';
 import { usePosStore } from '@/store/pos-store';
-import { useUiStore } from '@/store/ui-store';
+
+/** How a Bluetooth thermal printer gets connected, in the order it's done. */
+const STEPS = [
+  'Turn the printer on and pair it in the phone’s Bluetooth settings (PIN is usually 0000 or 1234).',
+  'Install the printer’s print-service app — RawBT works with most 58 mm and 80 mm printers.',
+  'Print a test page below and pick the printer in the print window. After that it’s remembered.',
+];
 
 export function usePrinterSettingsHandler() {
   const { printer, setPrinter, showGlobalToast } = usePosStore();
-  const { runBusy } = useUiStore();
+  const { testPage } = useReceiptOutput(showGlobalToast);
 
-  const paired = printer.status === 'paired';
+  const tested = printer.testedAt != null;
 
-  const search = useCallback(() => {
-    setPrinter({ status: 'scanning', devices: [] });
-    // A real scan takes a moment; the mock lists the two known printers.
-    setTimeout(() => setPrinter({ status: paired ? 'paired' : 'none', devices: PRINTER_DEVICES }), 1400);
-  }, [paired, setPrinter]);
-
-  const testPage = useCallback(() => {
-    if (!paired) {
-      showGlobalToast('Pair a printer first');
-      return;
+  const openBluetooth = useCallback(async () => {
+    try {
+      if (Platform.OS === 'android') await Linking.sendIntent('android.settings.BLUETOOTH_SETTINGS');
+      else if (Platform.OS === 'ios') await Linking.openSettings();
+      else showGlobalToast('Open Bluetooth settings on the phone');
+    } catch {
+      showGlobalToast('Open Bluetooth settings on the phone');
     }
-    runBusy('Printing test page…', 1200, () => showGlobalToast('Test page sent'));
-  }, [paired, runBusy, showGlobalToast]);
+  }, [showGlobalToast]);
 
   return {
-    status:
-      printer.status === 'paired'
-        ? 'Paired · POS-58 Thermal'
-        : printer.status === 'scanning'
-          ? 'Searching for printers…'
-          : 'No printer paired',
-    sub: paired
-      ? `${printer.paper} mm paper · ${printer.auto ? 'auto-print on' : 'auto-print off'}`
-      : 'Turn the printer on and keep it within a metre of the phone.',
-    paired,
-    searchLabel:
-      printer.status === 'scanning' ? 'Searching…' : paired ? 'Search again' : 'Search for printers',
-    search,
-    devices: printer.devices.map((name) => {
-      const isPaired = paired && name === 'POS-58 Thermal';
-      return {
-        name,
-        sub: name === 'POS-58 Thermal' ? '58 mm · seen before' : '80 mm · new device',
-        action: isPaired ? 'Paired' : 'Pair',
-        paired: isPaired,
-        pair: () =>
-          runBusy(`Pairing ${name}…`, 1100, () => {
-            setPrinter({ status: 'paired', paper: name === 'POS-58 Thermal' ? '58' : '80' });
-            showGlobalToast(`${name} paired`);
-          }),
-      };
-    }),
+    status: tested ? 'Test page sent to the printer' : 'No test page printed yet',
+    sub: `${printer.paper} mm paper · ${printer.auto ? 'auto-print on' : 'auto-print off'}`,
+    tested,
+    steps: STEPS,
+    openBluetooth,
+    canOpenBluetooth: Platform.OS !== 'web',
     paperOptions: [
       { key: '58', label: '58 mm' },
       { key: '80', label: '80 mm' },
@@ -60,6 +42,6 @@ export function usePrinterSettingsHandler() {
     setPaper: (key: string) => setPrinter({ paper: key as '58' | '80' }),
     auto: printer.auto,
     toggleAuto: () => setPrinter({ auto: !printer.auto }),
-    testPage,
+    testPage: () => void testPage(),
   };
 }

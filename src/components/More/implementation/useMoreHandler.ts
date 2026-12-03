@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
+import { lastBackupLabel } from '@/domain/backup';
 import { usePosStore } from '@/store/pos-store';
 
 export function useMoreHandler() {
@@ -19,6 +20,7 @@ export function useMoreHandler() {
     users,
     backupLast,
     signOut,
+    today,
   } = usePosStore();
 
   const lowCount = useMemo(
@@ -85,9 +87,9 @@ export function useMoreHandler() {
           {
             label: 'Printer',
             sub:
-              printer.status === 'paired'
-                ? `POS-58 Thermal · ${printer.paper} mm`
-                : 'No printer paired',
+              printer.testedAt != null
+                ? `Phone print service · ${printer.paper} mm`
+                : `Not set up · ${printer.paper} mm paper`,
             tap: () => router.push({ pathname: '/more/settings', params: { page: 'printer' } }),
           },
           {
@@ -109,7 +111,7 @@ export function useMoreHandler() {
           },
           {
             label: 'Backup and restore',
-            sub: `Last backup ${backupLast}`,
+            sub: lastBackupLabel(backupLast, today),
             tap: ownerOnly(() =>
               router.push({ pathname: '/more/settings', params: { page: 'backup' } }),
             ),
@@ -138,11 +140,12 @@ export function useMoreHandler() {
       lowCount,
       ownerOnly,
       printer.paper,
-      printer.status,
+      printer.testedAt,
       router,
       scanner.beep,
       scanner.mode,
       showGlobalToast,
+      today,
       signOut,
       store.name,
       users,

@@ -1,23 +1,25 @@
 import { useMemo } from 'react';
 
 import { money } from '@/domain/catalog';
-import { daysAgo, keptQty } from '@/domain/sales';
+import { dayKey, keptQty } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
-const RANGE_DAYS: Record<string, number> = { Today: 1, '7 days': 7, '30 days': 30 };
-
 /**
- * Crunches the numbers behind Reports: range total, the three stat tiles,
+ * Crunches the numbers behind Reports for the days `from`–`to` (YYYY-MM-DD,
+ * both included): range total, the three stat tiles,
  * best sellers and the payment split. Profit only shows for the owner, and
  * only for the share of sales whose products carry a cost.
  */
-export function useReportTotalsHandler(range: string) {
-  const { sales, products, saleAmount, itemPrice, productName, role, today } = usePosStore();
+export function useReportTotalsHandler(from: string, to: string) {
+  const { sales, products, saleAmount, itemPrice, productName, role } = usePosStore();
 
   return useMemo(() => {
-    const days = RANGE_DAYS[range] ?? 1;
     // Partly refunded sales stay Completed and count for what was kept.
-    const inRange = sales.filter((s) => s.status === 'Completed' && daysAgo(s.at, today) < days);
+    const inRange = sales.filter((s) => {
+      if (s.status !== 'Completed') return false;
+      const key = dayKey(s.at);
+      return key >= from && key <= to;
+    });
     const total = inRange.reduce((n, s) => n + saleAmount(s), 0);
 
     let profit = 0;
@@ -85,5 +87,5 @@ export function useReportTotalsHandler(range: string) {
         };
       }),
     };
-  }, [itemPrice, productName, products, range, role, saleAmount, sales, today]);
+  }, [from, itemPrice, productName, products, role, saleAmount, sales, to]);
 }

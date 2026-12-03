@@ -7,15 +7,15 @@ import { color, font, radius } from '@/theme/tokens';
 
 import { usePrinterSettingsHandler } from './usePrinterSettingsHandler';
 
-/** Pair a Bluetooth printer, pick paper width, auto-print, test page. */
+/** Connect a Bluetooth printer through the phone, pick paper width, auto-print, test page. */
 export function PrinterSettings() {
   const {
     status,
     sub,
-    paired,
-    searchLabel,
-    search,
-    devices,
+    tested,
+    steps,
+    openBluetooth,
+    canOpenBluetooth,
     paperOptions,
     paper,
     setPaper,
@@ -26,28 +26,24 @@ export function PrinterSettings() {
 
   return (
     <View>
-      <View style={[styles.card, paired && styles.cardPaired]}>
+      <View style={[styles.card, tested && styles.cardPaired]}>
         <Text style={styles.cardTitle}>{status}</Text>
         <Text style={styles.cardSub}>{sub}</Text>
       </View>
 
-      <Pressable onPress={search} accessibilityRole="button" style={styles.primary}>
-        <Text style={styles.primaryText}>{searchLabel}</Text>
-      </Pressable>
-
-      {devices.map((device) => (
-        <Pressable
-          key={device.name}
-          onPress={device.pair}
-          accessibilityRole="button"
-          style={[styles.device, device.paired && styles.devicePaired]}>
-          <View style={styles.deviceText}>
-            <Text style={styles.deviceName}>{device.name}</Text>
-            <Text style={styles.deviceSub}>{device.sub}</Text>
-          </View>
-          <Text style={styles.deviceAction}>{device.action}</Text>
-        </Pressable>
+      <Text style={styles.label}>Connect a Bluetooth printer</Text>
+      {steps.map((step, i) => (
+        <View key={step} style={styles.step}>
+          <Text style={styles.stepNo}>{i + 1}</Text>
+          <Text style={styles.stepText}>{step}</Text>
+        </View>
       ))}
+
+      {canOpenBluetooth ? (
+        <Pressable onPress={openBluetooth} accessibilityRole="button" style={styles.primary}>
+          <Text style={styles.primaryText}>Open Bluetooth settings</Text>
+        </Pressable>
+      ) : null}
 
       <Text style={styles.label}>Paper width</Text>
       <View style={styles.paperRow}>
@@ -56,7 +52,7 @@ export function PrinterSettings() {
 
       <ToggleSwitch
         label="Auto-print after every sale"
-        sub="Skips the receipt screen entirely."
+        sub="Opens printing as soon as a sale completes."
         value={auto}
         onToggle={toggleAuto}
       />
@@ -88,27 +84,24 @@ const styles = StyleSheet.create({
     borderColor: color.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginTop: 4,
   },
   primaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
 
-  device: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: radius.md,
+  step: { flexDirection: 'row', gap: 9, marginBottom: 9 },
+  stepNo: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: color.line,
-    marginBottom: 8,
+    borderColor: color.accentLine,
+    textAlign: 'center',
+    lineHeight: 18,
+    fontFamily: font.medium,
+    fontSize: 11,
+    color: color.accentPale,
   },
-  devicePaired: { borderColor: color.accent, backgroundColor: color.accentInk },
-  deviceText: { flex: 1, minWidth: 0 },
-  deviceName: { fontFamily: font.regular, fontSize: 12.5, color: color.text },
-  deviceSub: { fontFamily: font.regular, fontSize: 11, color: color.textFaint, marginTop: 3 },
-  deviceAction: { fontFamily: font.medium, fontSize: 11.5, color: color.accentSoft },
-
+  stepText: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 12, lineHeight: 18, color: color.textMuted },
   label: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginTop: 16, marginBottom: 7 },
   paperRow: { marginBottom: 14 },
 

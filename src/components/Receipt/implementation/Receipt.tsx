@@ -38,7 +38,7 @@ export function Receipt() {
           <Text style={styles.primaryText}>Print receipt</Text>
         </Pressable>
         <Pressable onPress={shareReceipt} accessibilityRole="button" style={styles.secondary}>
-          <Text style={styles.secondaryText}>Share as image</Text>
+          <Text style={styles.secondaryText}>Share receipt · PDF</Text>
         </Pressable>
         <Pressable onPress={newSale} accessibilityRole="button" style={styles.tertiary}>
           <Text style={styles.tertiaryText}>No receipt · new sale</Text>

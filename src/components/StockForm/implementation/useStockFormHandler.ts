@@ -22,12 +22,16 @@ export function useStockFormHandler() {
 
   const save = useCallback(() => {
     if (!canSave || !product) return;
-    applyStockChange(product.id, amount, isStockIn ? Number(cost) : undefined);
+    applyStockChange(
+      product.id,
+      amount,
+      isStockIn ? { kind: 'in', cost: Number(cost) } : { kind: 'adjust', reason: reason ?? undefined },
+    );
     showGlobalToast(
       `${isStockIn ? 'Stocked in ' : 'Adjusted '}${amount > 0 ? '+' : ''}${amount} · ${product.name}`,
     );
     router.back();
-  }, [amount, applyStockChange, canSave, cost, isStockIn, product, router, showGlobalToast]);
+  }, [amount, applyStockChange, canSave, cost, isStockIn, product, reason, router, showGlobalToast]);
 
   return {
     cancel: useCallback(() => router.back(), [router]),

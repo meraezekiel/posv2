@@ -17,6 +17,7 @@ export function ProductDetail() {
     barcode,
     stats,
     moves,
+    historyNote,
     edit,
     stockIn,
     adjust,
@@ -70,8 +71,8 @@ export function ProductDetail() {
         </View>
 
         <Text style={styles.sectionTitle}>Stock movements</Text>
-        {moves.map((move, i) => (
-          <View key={`${move.label}-${i}`} style={styles.moveRow}>
+        {moves.map((move) => (
+          <View key={move.key} style={styles.moveRow}>
             <Text style={[styles.moveDelta, { color: move.color }]}>{move.delta}</Text>
             <Text style={styles.moveLabel} numberOfLines={1}>
               {move.label}
@@ -79,6 +80,7 @@ export function ProductDetail() {
             <Text style={styles.moveWhen}>{move.when}</Text>
           </View>
         ))}
+        {historyNote ? <Text style={styles.historyNote}>{historyNote}</Text> : null}
 
         <Pressable onPress={remove} accessibilityRole="button" style={styles.deleteBtn}>
           <Text style={styles.deleteText}>Delete product</Text>
@@ -196,6 +198,7 @@ const styles = StyleSheet.create({
   moveDelta: { minWidth: 40, fontFamily: font.medium, fontSize: 12.5, ...tabularNums },
   moveLabel: { flex: 1, minWidth: 0, fontFamily: font.regular, fontSize: 12, color: color.text },
   moveWhen: { fontFamily: font.regular, fontSize: 11, color: color.textFaint },
+  historyNote: { fontFamily: font.regular, fontSize: 11, lineHeight: 17, color: color.textFaint, marginTop: 8 },
 
   deleteBtn: {
     minHeight: 48,

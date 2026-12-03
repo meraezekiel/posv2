@@ -8,8 +8,11 @@ export type StoreProfile = {
 };
 
 export type PrinterState = {
+  /** Left from the old mock pairing; printing now goes through the phone's print service. */
   status: 'none' | 'scanning' | 'paired';
   devices: string[];
+  /** When a test page last went to the printer — set by Settings › Printer. */
+  testedAt?: number;
   paper: '58' | '80';
   auto: boolean;
 };
@@ -62,5 +65,3 @@ export type DayClose = {
   expected: number;
   counted: number;
 };
-
-export const PRINTER_DEVICES = ['POS-58 Thermal', 'XP-P323B'];

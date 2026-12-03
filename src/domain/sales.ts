@@ -30,6 +30,9 @@ export type SaleRecord = {
   reason?: string;
   /** Cash half of a split payment — the drawer count needs it. */
   cashPart?: number;
+  /** Cash handed over and change given, for a cash sale's receipt. */
+  tendered?: number;
+  change?: number;
   /** GCash reference number the cashier typed, if any. */
   refNo?: string;
   /** The customer an Utang sale is charged to. */
@@ -95,6 +98,25 @@ export function clockLabel(ms: number): string {
   const h = d.getHours();
   const m = String(d.getMinutes()).padStart(2, '0');
   return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** Dec 3, 2026 — by hand, for the same Hermes reason as clockLabel. */
+export function dateLabel(ms: number): string {
+  const d = new Date(ms);
+  return `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+/** Dec 3 (or Dec 3, 2025 when it isn't this year) for a YYYY-MM-DD key. */
+export function keyLabel(key: string, today: string): string {
+  const [y, m, d] = key.split('-').map(Number);
+  return `${MONTHS[m - 1]} ${d}${String(y) === today.slice(0, 4) ? '' : `, ${y}`}`;
+}
+
+/** Local midnight of a YYYY-MM-DD key, exported for the date range picker. */
+export function keyToMs(key: string): number {
+  return startOfKey(key);
 }
 
 /** Minutes after midnight for a "3:12 PM" label; noon if it can't be read. */

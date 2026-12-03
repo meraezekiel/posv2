@@ -5,9 +5,9 @@ import { color, font, radius } from '@/theme/tokens';
 
 import { useBackupSettingsHandler } from './useBackupSettingsHandler';
 
-/** Back up to this phone, or restore an earlier one. */
+/** Save everything to a backup file, or restore from one. */
 export function BackupSettings() {
-  const { state, sub, backup, restore, loadSample, startFresh } = useBackupSettingsHandler();
+  const { state, sub, working, backup, restore, loadSample, startFresh } = useBackupSettingsHandler();
 
   return (
     <View>
@@ -16,16 +16,27 @@ export function BackupSettings() {
         <Text style={styles.cardSub}>{sub}</Text>
       </View>
 
-      <Pressable onPress={backup} accessibilityRole="button" style={styles.primary}>
-        <Text style={styles.primaryText}>Back up now</Text>
+      <Pressable
+        onPress={backup}
+        disabled={working}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: working }}
+        style={[styles.primary, working && styles.off]}>
+        <Text style={styles.primaryText}>Back up now · save a file</Text>
       </Pressable>
-      <Pressable onPress={restore} accessibilityRole="button" style={styles.secondary}>
-        <Text style={styles.secondaryText}>Restore from a backup</Text>
+      <Pressable
+        onPress={restore}
+        disabled={working}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: working }}
+        style={[styles.secondary, working && styles.off]}>
+        <Text style={styles.secondaryText}>Restore from a backup file</Text>
       </Pressable>
 
       <Text style={styles.hint}>
-        Everything lives on this phone in Phase 1 — a weekly backup is the only safety net until the
-        web dashboard lands.
+        Everything lives on this phone. Save the backup file somewhere off the phone — Google Drive,
+        or send it to yourself on Messenger — so a lost or broken phone doesn’t lose your sales and
+        Utang records.
       </Text>
 
       <Pressable onPress={loadSample} accessibilityRole="button" style={styles.secondary}>
@@ -70,6 +81,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  off: { opacity: 0.5 },
   hint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 19, color: color.textFaint, marginTop: 12 },
   danger: {
     minHeight: 48,

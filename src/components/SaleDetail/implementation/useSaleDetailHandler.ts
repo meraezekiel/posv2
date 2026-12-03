@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { money } from '@/domain/catalog';
 import { SaleRecord, clockLabel, dayLabel, daysAgo, keptQty } from '@/domain/sales';
+import { useReceiptOutput } from '@/hooks/use-receipt-output';
 import { usePosStore } from '@/store/pos-store';
 
 import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
@@ -29,9 +30,10 @@ function payLine(sale: SaleRecord, amount: number): string {
 export function useSaleDetailHandler() {
   const router = useRouter();
   const { no } = useLocalSearchParams<{ no?: string }>();
-  const { sales, saleAmount, itemPrice, productName, role, voidSale, showToast, showGlobalToast, today } =
+  const { sales, saleAmount, itemPrice, productName, role, voidSale, showGlobalToast, today } =
     usePosStore();
 
+  const { print, share } = useReceiptOutput(showGlobalToast);
   const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
   const [voidOpen, setVoidOpen] = useState(false);
 
@@ -109,8 +111,8 @@ export function useSaleDetailHandler() {
     lockNote,
     askVoid: useCallback(() => askPin('void'), [askPin]),
     askRefund: useCallback(() => askPin('refund'), [askPin]),
-    print: useCallback(() => showToast('No printer paired yet — open Settings › Printer'), [showToast]),
-    share: useCallback(() => showToast('Receipt image ready to share'), [showToast]),
+    print: useCallback(() => sale && void print(sale.no), [print, sale]),
+    share: useCallback(() => sale && void share(sale.no), [sale, share]),
     pinPurpose,
     cancelPin: useCallback(() => setPinPurpose(null), []),
     onPinSuccess,

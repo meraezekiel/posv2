@@ -91,7 +91,7 @@ export function SaleDetail() {
             <Text style={styles.secondaryText}>Reprint receipt</Text>
           </Pressable>
           <Pressable onPress={share} accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>Share as image</Text>
+            <Text style={styles.secondaryText}>Share receipt · PDF</Text>
           </Pressable>
 
           {canVoid ? (

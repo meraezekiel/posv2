@@ -5,6 +5,7 @@ import { FilterChips } from '@/components/FilterChips/implementation/FilterChips
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { DateRangeSheet } from '../DateRangeSheet/implementation/DateRangeSheet';
 import { useReportsHandler } from './useReportsHandler';
 
 /** Today at a glance, best sellers, payment split, low stock, end-of-day. */
@@ -26,6 +27,8 @@ export function Reports() {
     eodCta,
     goEod,
     exportCsv,
+    exporting,
+    picker,
   } = useReportsHandler();
 
   return (
@@ -98,12 +101,18 @@ export function Reports() {
           <Pressable onPress={goEod} accessibilityRole="button" style={styles.primary}>
             <Text style={styles.primaryText}>{eodCta}</Text>
           </Pressable>
-          <Pressable onPress={exportCsv} accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>Export CSV · share</Text>
+          <Pressable
+            onPress={exportCsv}
+            disabled={exporting}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: exporting }}
+            style={[styles.secondary, exporting && styles.off]}>
+            <Text style={styles.secondaryText}>Export CSV · this range</Text>
           </Pressable>
         </View>
       </ScrollView>
 
+      <DateRangeSheet {...picker} />
       <GlobalToast />
     </View>
   );
@@ -206,4 +215,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  off: { opacity: 0.5 },
 });
