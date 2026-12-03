@@ -9,7 +9,7 @@ export function useMoreHandler() {
     products,
     vatEnabled,
     role,
-    toggleRole,
+    currentUser,
     showGlobalToast,
     store,
     categories,
@@ -27,15 +27,25 @@ export function useMoreHandler() {
   );
 
   /**
-   * The prototype flips owner/cashier from its Tweaks panel; on the phone the
-   * Switch button is the only way in, so it toggles the role for real.
+   * Switching user goes back to the PIN screen. It used to flip owner and
+   * cashier in place, which let a cashier become the owner without a PIN.
    */
   const switchUser = useCallback(() => {
-    toggleRole();
-    showGlobalToast(
-      role === 'owner' ? 'Switched to Ana · cashier access' : 'Switched to the owner · full access',
-    );
-  }, [role, showGlobalToast, toggleRole]);
+    signOut();
+    router.replace('/login');
+  }, [router, signOut]);
+
+  /** Rows that change the store's setup, PINs or data are the owner's alone. */
+  const ownerOnly = useCallback(
+    (open: () => void) => () => {
+      if (role !== 'owner') {
+        showGlobalToast('Owner only · sign in as the owner to change this');
+        return;
+      }
+      open();
+    },
+    [role, showGlobalToast],
+  );
 
   const groups = useMemo(
     () => [
@@ -45,7 +55,7 @@ export function useMoreHandler() {
           {
             label: 'Store profile',
             sub: `${store.name || "Aling Nena's Store"} · receipt header`,
-            tap: () => router.push('/onboarding'),
+            tap: ownerOnly(() => router.push('/onboarding')),
           },
           {
             label: 'Inventory',
@@ -65,7 +75,7 @@ export function useMoreHandler() {
           {
             label: 'Tax and currency',
             sub: vatEnabled ? 'PHP · VAT 12% inclusive' : 'PHP · no VAT',
-            tap: () => router.push('/onboarding'),
+            tap: ownerOnly(() => router.push('/onboarding')),
           },
         ],
       },
@@ -93,12 +103,16 @@ export function useMoreHandler() {
           {
             label: 'Users and PINs',
             sub: `${users.filter((u) => u.active).length} active users`,
-            tap: () => router.push({ pathname: '/more/settings', params: { page: 'users' } }),
+            tap: ownerOnly(() =>
+              router.push({ pathname: '/more/settings', params: { page: 'users' } }),
+            ),
           },
           {
             label: 'Backup and restore',
             sub: `Last backup ${backupLast}`,
-            tap: () => router.push({ pathname: '/more/settings', params: { page: 'backup' } }),
+            tap: ownerOnly(() =>
+              router.push({ pathname: '/more/settings', params: { page: 'backup' } }),
+            ),
           },
           { label: 'Web dashboard', sub: 'Coming in Phase 2', tap: () => showGlobalToast('Phase 2 · web dashboard') },
           {
@@ -122,6 +136,7 @@ export function useMoreHandler() {
       categories.length,
       held.length,
       lowCount,
+      ownerOnly,
       printer.paper,
       printer.status,
       router,
@@ -136,8 +151,13 @@ export function useMoreHandler() {
   );
 
   return {
-    initials: role === 'cashier' ? 'AR' : 'SO',
-    userName: role === 'cashier' ? 'Ana Reyes' : 'Store owner',
+    initials: currentUser
+      .split(' ')
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase(),
+    userName: currentUser,
     userRole: role === 'cashier' ? 'Cashier · limited access' : 'Owner · full access',
     switchUser,
     groups,

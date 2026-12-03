@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { OWNER_PIN, PIN_LOCK_MS, PIN_MAX_TRIES } from '@/domain/sales';
+import { PIN_LOCK_MS, PIN_MAX_TRIES } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 import type { PinPurpose } from './PinSheet';
@@ -13,7 +13,7 @@ type Args = {
 };
 
 export function usePinSheetHandler({ purpose, onSuccess }: Args) {
-  const { showGlobalToast } = usePosStore();
+  const { ownerPin, showGlobalToast } = usePosStore();
   const [digits, setDigits] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -34,7 +34,8 @@ export function usePinSheetHandler({ purpose, onSuccess }: Args) {
 
   const check = useCallback(
     (entered: string) => {
-      if (entered === OWNER_PIN) {
+      // The PIN the owner chose in setup — never a built-in default.
+      if (ownerPin && entered === ownerPin) {
         setDigits('');
         setTries(0);
         setError(null);
@@ -56,7 +57,7 @@ export function usePinSheetHandler({ purpose, onSuccess }: Args) {
         setError(`Wrong PIN · ${PIN_MAX_TRIES - next} tries left`);
       }
     },
-    [onSuccess, purpose, tries],
+    [onSuccess, ownerPin, purpose, tries],
   );
 
   const press = useCallback(

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
 import { money } from '@/domain/catalog';
-import { dayLabel } from '@/domain/sales';
+import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 const FILTERS = [
@@ -14,41 +14,51 @@ const FILTERS = [
 
 export function useSalesHistoryHandler() {
   const router = useRouter();
-  const { sales, saleAmount, held } = usePosStore();
+  const { sales, saleAmount, held, today } = usePosStore();
   const [filter, setFilter] = useState('All');
 
+  // Newest first, each with its day worked out from the sale's own timestamp.
+  // `today` is a dependency so the grouping rolls over at midnight.
+  const dated = useMemo(
+    () =>
+      sales
+        .map((sale) => ({ sale, day: daysAgo(sale.at, today) }))
+        .sort((a, b) => b.sale.at - a.sale.at),
+    [sales, today],
+  );
+
   const filtered = useMemo(
-    () => sales.filter((s) => filter === 'All' || s.method === filter),
-    [filter, sales],
+    () => dated.filter(({ sale }) => filter === 'All' || sale.method === filter),
+    [dated, filter],
   );
 
   const rows = useMemo(
     () =>
-      filtered.map((sale, i) => {
-        const newDay = i === 0 || filtered[i - 1].dayIdx !== sale.dayIdx;
+      filtered.map(({ sale, day }, i) => {
+        const newDay = i === 0 || filtered[i - 1].day !== day;
         return {
           no: sale.no,
-          time: sale.time,
+          time: clockLabel(sale.at),
           status: sale.status,
           meta: `${sale.items.reduce((n, x) => n + x.qty, 0)} items · ${sale.method} · ${sale.cashier}`,
           total: money(saleAmount(sale)),
-          dayHeader: newDay ? dayLabel(sale.dayIdx) : null,
+          dayHeader: newDay ? dayLabel(day) : null,
           dayTotal: newDay
             ? money(
-                sales
-                  .filter((x) => x.dayIdx === sale.dayIdx && x.status === 'Completed')
-                  .reduce((n, x) => n + saleAmount(x), 0),
+                dated
+                  .filter((x) => x.day === day && x.sale.status === 'Completed')
+                  .reduce((n, x) => n + saleAmount(x.sale), 0),
               )
             : '',
         };
       }),
-    [filtered, saleAmount, sales],
+    [dated, filtered, saleAmount],
   );
 
   const summary = useMemo(() => {
-    const today = sales.filter((s) => s.dayIdx === 0 && s.status === 'Completed');
-    return `${today.length} today · ${money(today.reduce((n, s) => n + saleAmount(s), 0))}`;
-  }, [saleAmount, sales]);
+    const todays = dated.filter((x) => x.day === 0 && x.sale.status === 'Completed');
+    return `${todays.length} today · ${money(todays.reduce((n, x) => n + saleAmount(x.sale), 0))}`;
+  }, [dated, saleAmount]);
 
   return {
     summary,

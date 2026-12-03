@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { money } from '@/domain/catalog';
-import { dayLabel } from '@/domain/sales';
+import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
@@ -10,7 +10,7 @@ import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
 export function useSaleDetailHandler() {
   const router = useRouter();
   const { no } = useLocalSearchParams<{ no?: string }>();
-  const { sales, saleAmount, itemPrice, productName, role, voidSale, showToast, showGlobalToast } =
+  const { sales, saleAmount, itemPrice, productName, role, voidSale, showToast, showGlobalToast, today } =
     usePosStore();
 
   const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
@@ -29,11 +29,14 @@ export function useSaleDetailHandler() {
     [itemPrice, productName, sale],
   );
 
+  /** Calendar days since the sale — 0 while it is still the same day. */
+  const age = sale ? daysAgo(sale.at, today) : 0;
+
   /** Voids are same-day and owner-only; older sales go the refund route. */
-  const canVoid = !!sale && sale.status === 'Completed' && sale.dayIdx === 0 && role === 'owner';
+  const canVoid = !!sale && sale.status === 'Completed' && age === 0 && role === 'owner';
 
   const lockNote =
-    sale && sale.status === 'Completed' && sale.dayIdx !== 0
+    sale && sale.status === 'Completed' && age !== 0
       ? 'Only same-day sales can be voided. Older sales need a refund from the web dashboard.'
       : role === 'cashier' && sale && sale.status === 'Completed'
         ? 'Voids and refunds need the owner’s PIN.'
@@ -75,7 +78,7 @@ export function useSaleDetailHandler() {
     status: sale?.status ?? '',
     voidedish: !!sale && sale.status !== 'Completed',
     meta: sale
-      ? `${dayLabel(sale.dayIdx)} · ${sale.time} · ${sale.method} · cashier ${sale.cashier}`
+      ? `${dayLabel(age)} · ${clockLabel(sale.at)} · ${sale.method} · cashier ${sale.cashier}`
       : '',
     items,
     total: money(sale ? saleAmount(sale) : 0),

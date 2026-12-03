@@ -9,6 +9,7 @@ import { useEndOfDayHandler } from './useEndOfDayHandler';
 export function EndOfDay() {
   const {
     back,
+    closed,
     start,
     setStart,
     cashSales,
@@ -34,14 +35,16 @@ export function EndOfDay() {
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.intro}>
-          Count the drawer and we&apos;ll show the difference. Nothing is locked until you close the
-          day.
+          {closed
+            ? 'Today is closed. This is the count that was saved.'
+            : 'Count the drawer and we’ll show the difference. Nothing is locked until you close the day.'}
         </Text>
 
         <Text style={styles.label}>Starting cash</Text>
         <TextInput
           value={start}
           onChangeText={setStart}
+          editable={!closed}
           placeholder="0.00"
           placeholderTextColor={color.textFaint}
           keyboardType="decimal-pad"
@@ -63,6 +66,7 @@ export function EndOfDay() {
         <TextInput
           value={actual}
           onChangeText={setActual}
+          editable={!closed}
           placeholder="0.00"
           placeholderTextColor={color.textFaint}
           keyboardType="decimal-pad"

@@ -8,6 +8,7 @@ import { CameraPane } from '../CameraPane/implementation/CameraPane';
 import { CartLineRow } from '../CartLineRow/implementation/CartLineRow';
 import { ChargeBar } from '../ChargeBar/implementation/ChargeBar';
 import { LineSheet } from '../LineSheet/implementation/LineSheet';
+import { ProductSearch } from '../ProductSearch/implementation/ProductSearch';
 import { QuickItems } from '../QuickItems/implementation/QuickItems';
 import { UnknownCodeSheet } from '../UnknownCodeSheet/implementation/UnknownCodeSheet';
 import { useScanCartHandler } from './useScanCartHandler';
@@ -36,6 +37,7 @@ export function ScanCart() {
     openLineId,
     openLine,
     closeLine,
+    closedNote,
   } = useScanCartHandler();
 
   return (
@@ -49,7 +51,17 @@ export function ScanCart() {
         />
       ) : null}
 
-      <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
+      <ScrollView
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
+        keyboardShouldPersistTaps="handled">
+        {closedNote ? <Text style={styles.closed}>{closedNote}</Text> : null}
+
+        {/* Search sits above the cart so it stays reachable however long the cart gets. */}
+        <View style={styles.searchWrap}>
+          <ProductSearch onCode={onDetected} />
+        </View>
+
         <View style={styles.listHeader}>
           <Text style={styles.listHeaderText}>Cart · {countLabel}</Text>
           <View style={styles.headerActions}>
@@ -67,7 +79,7 @@ export function ScanCart() {
             <View style={styles.emptyMark} />
             <Text style={styles.emptyTitle}>Scan an item to start</Text>
             <Text style={styles.emptyBody}>
-              Point the camera at a barcode, or search by name below.
+              Point the camera at a barcode, or search by name above.
             </Text>
           </View>
         ) : (
@@ -76,14 +88,8 @@ export function ScanCart() {
           ))
         )}
 
-        {!cameraVisible ? <QuickItems /> : null}
-
-        <View style={styles.searchWrap}>
-          <View style={styles.search}>
-            <View style={styles.searchDot} />
-            <Text style={styles.searchText}>Search name, SKU or type a barcode</Text>
-          </View>
-        </View>
+        {/* Always shown: with the camera blocked or broken these are still sellable. */}
+        <QuickItems />
       </ScrollView>
 
       {!cameraVisible ? (
@@ -149,26 +155,20 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  searchWrap: { paddingTop: 12, paddingHorizontal: 14, paddingBottom: 16 },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    height: 44,
-    paddingHorizontal: 12,
+  searchWrap: { paddingTop: 10 },
+  closed: {
+    marginTop: 10,
+    marginHorizontal: 14,
+    padding: 10,
     borderRadius: radius.md,
-    backgroundColor: color.surfaceSunken,
     borderWidth: 1,
-    borderColor: color.line,
+    borderStyle: 'dashed',
+    borderColor: color.accentLine,
+    fontFamily: font.regular,
+    fontSize: 12,
+    lineHeight: 17,
+    color: color.textDim,
   },
-  searchDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    borderWidth: 1.6,
-    borderColor: color.textFaint,
-  },
-  searchText: { fontFamily: font.regular, fontSize: 13, color: color.textFaint },
 
   fab: {
     position: 'absolute',

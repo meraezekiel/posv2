@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { LayoutChangeEvent } from 'react-native';
 
+import { clockLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 
@@ -12,7 +13,7 @@ const CAMERA_RATIO = 0.42;
 
 export function useScanCartHandler() {
   const router = useRouter();
-  const { cart, count, clearCart, holdCart, showGlobalToast } = usePosStore();
+  const { cart, count, clearCart, holdCart, showGlobalToast, todayClose } = usePosStore();
   const { askConfirm } = useUiStore();
   const [cameraVisible, setCameraVisible] = useState(true);
   const [areaHeight, setAreaHeight] = useState(0);
@@ -64,5 +65,9 @@ export function useScanCartHandler() {
     openLineId,
     openLine: useCallback((id: string) => setOpenLineId(id), []),
     closeLine: useCallback(() => setOpenLineId(null), []),
+    /** Selling still works after the count, but the cashier should know it isn't in it. */
+    closedNote: todayClose
+      ? `Today was closed at ${clockLabel(todayClose.closedAt)}. Sales from now on are recorded, but aren't in today's cash count.`
+      : null,
   };
 }

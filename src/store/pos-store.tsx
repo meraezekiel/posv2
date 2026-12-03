@@ -9,19 +9,22 @@ import React, {
 } from 'react';
 
 import {
-  CATALOG,
   CartLine,
   PaymentMethod,
   Product,
+  SAMPLE_PRODUCTS,
   Sale,
   VAT_RATE,
   money,
 } from '@/domain/catalog';
-import { OWNER_PIN, Role, SALES, SaleItem, SaleRecord } from '@/domain/sales';
+import { Role, SaleItem, SaleRecord, dayKey, sampleSales, withTimestamp } from '@/domain/sales';
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_USERS,
+  DayClose,
+  EodDraft,
   HeldSale,
+  OWNER_NAME,
   PrinterState,
   ScannerState,
   StoreProfile,
@@ -75,14 +78,19 @@ type PosStore = {
   applyStockChange: (productId: string, delta: number, cost?: number) => void;
 
   role: Role;
-  toggleRole: () => void;
 
+  /** Today's calendar day (YYYY-MM-DD); updates on its own after midnight. */
+  today: string;
+  /** Today's cash count draft — a new day starts with a blank count. */
   eodStart: string;
   eodActual: string;
+  /** True once today has been closed. Tomorrow starts open again. */
   dayClosed: boolean;
+  todayClose: DayClose | null;
+  closedDays: DayClose[];
   setEodStart: (value: string) => void;
   setEodActual: (value: string) => void;
-  closeDay: () => void;
+  closeDay: (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted'>) => void;
 
   showToast: (message: string) => void;
   /** The wider, longer-lived toast Phase 2 screens use for confirmations. */
@@ -122,7 +130,10 @@ type PosStore = {
   setScanner: (patch: Partial<ScannerState>) => void;
   users: StoreUser[];
   toggleUser: (index: number) => void;
-  addCashier: () => void;
+  addCashier: (name: string, pin: string) => void;
+  setUserPin: (index: number, pin: string) => void;
+  /** Replaces products and sales with the prototype's sample data, for a demo. */
+  loadSampleData: () => void;
   backupLast: string;
   setBackupLast: (value: string) => void;
 
@@ -135,7 +146,8 @@ type PosStore = {
 const PosStoreContext = createContext<PosStore | null>(null);
 
 export function PosStoreProvider({ children }: { children: React.ReactNode }) {
-  const [products, setProducts] = useState<Product[]>(() => CATALOG.map((p) => ({ ...p })));
+  // A new store starts empty: no sample products or sales mixed into real data.
+  const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartLine[]>([]);
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [tendered, setTenderedState] = useState('');
@@ -143,25 +155,24 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const [splitWallet, setSplitWallet] = useState('');
   const [refNo, setRefNo] = useState('');
   const [sale, setSale] = useState<Sale | null>(null);
-  const [saleSeq, setSaleSeq] = useState(1042);
+  const [saleSeq, setSaleSeq] = useState(1001);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [globalToast, setGlobalToast] = useState<string | null>(null);
   const globalToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [sales, setSales] = useState<SaleRecord[]>(() =>
-    SALES.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i })) })),
-  );
+  const [sales, setSales] = useState<SaleRecord[]>([]);
   const [role, setRole] = useState<Role>('owner');
-  const [eodStart, setEodStart] = useState('1000');
-  const [eodActual, setEodActual] = useState('');
-  const [dayClosed, setDayClosed] = useState(false);
+  const [today, setToday] = useState(() => dayKey(Date.now()));
+  const [eod, setEod] = useState<EodDraft>(() => ({ day: dayKey(Date.now()), start: '', actual: '' }));
+  const [closedDays, setClosedDays] = useState<DayClose[]>([]);
   const [vatEnabled, setVatEnabled] = useState(true);
 
   const [onboarded, setOnboarded] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
-  const [currentUser, setCurrentUser] = useState('Store owner');
+  const [currentUser, setCurrentUser] = useState(OWNER_NAME);
   const [store, setStoreState] = useState<StoreProfile>({ name: '', address: '', phone: '' });
-  const [ownerPin, setOwnerPin] = useState(OWNER_PIN);
+  // Set during onboarding; there is no default PIN anyone could guess.
+  const [ownerPin, setOwnerPin] = useState('');
   const [categories, setCategories] = useState<string[]>(DEFAULT_CATEGORIES);
   const [held, setHeld] = useState<HeldSale[]>([]);
   const [printer, setPrinterState] = useState<PrinterState>({
@@ -176,7 +187,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     mode: 'continuous',
   });
   const [users, setUsers] = useState<StoreUser[]>(DEFAULT_USERS);
-  const [backupLast, setBackupLast] = useState('2 days ago');
+  const [backupLast, setBackupLast] = useState('never');
   /** False until the saved state has been read back, so nothing renders early. */
   const [hydrated, setHydrated] = useState(false);
 
@@ -191,7 +202,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
         if (saved.ownerPin) setOwnerPin(saved.ownerPin);
         if (saved.products) setProducts(saved.products);
         if (saved.cart) setCart(saved.cart);
-        if (saved.sales) setSales(saved.sales);
+        // Older saves have no timestamps; pin them to the day they claimed.
+        if (saved.sales) setSales(saved.sales.map((sale) => withTimestamp(sale)));
         if (saved.saleSeq != null) setSaleSeq(saved.saleSeq);
         if (saved.categories) setCategories(saved.categories);
         if (saved.held) setHeld(saved.held);
@@ -199,9 +211,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
         if (saved.scanner) setScannerState(saved.scanner);
         if (saved.users) setUsers(saved.users);
         if (saved.backupLast) setBackupLast(saved.backupLast);
-        if (saved.eodStart != null) setEodStart(saved.eodStart);
-        if (saved.eodActual != null) setEodActual(saved.eodActual);
-        if (saved.dayClosed != null) setDayClosed(saved.dayClosed);
+        if (saved.eod) setEod(saved.eod);
+        if (saved.closedDays) setClosedDays(saved.closedDays);
       }
       setHydrated(true);
     });
@@ -228,9 +239,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       scanner,
       users,
       backupLast,
-      eodStart,
-      eodActual,
-      dayClosed,
+      eod,
+      closedDays,
     });
   }, [
     hydrated,
@@ -248,10 +258,16 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     scanner,
     users,
     backupLast,
-    eodStart,
-    eodActual,
-    dayClosed,
+    eod,
+    closedDays,
   ]);
+
+  // Rolls "today" over at midnight, so a phone left on overnight starts a new
+  // day: sales from before midnight become Yesterday and the cash count resets.
+  useEffect(() => {
+    const timer = setInterval(() => setToday(dayKey(Date.now())), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const showToast = useCallback((message: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -311,9 +327,10 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const totals = useMemo(() => {
     const subtotal = cart.reduce((n, l) => n + l.price * l.qty, 0);
     // VAT-inclusive pricing: the tax is shown as a line, never added on top.
-    const vat = subtotal - subtotal / (1 + VAT_RATE);
+    // A store that isn't VAT-registered has no VAT portion at all.
+    const vat = vatEnabled ? subtotal - subtotal / (1 + VAT_RATE) : 0;
     return { subtotal, vat, total: subtotal };
-  }, [cart]);
+  }, [cart, vatEnabled]);
 
   const count = useMemo(() => cart.reduce((n, l) => n + l.qty, 0), [cart]);
 
@@ -341,11 +358,10 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setSales((prev) => [
       {
         no: `#${saleSeq}`,
-        dayIdx: 0,
-        time: 'Just now',
+        at: Date.now(),
         method: label,
         cashPart,
-        cashier: role === 'cashier' ? 'Ana' : 'Owner',
+        cashier: currentUser === OWNER_NAME ? 'Owner' : currentUser,
         status: 'Completed' as const,
         items: cart.map((l) => ({ pid: l.id, qty: l.qty, price: l.price, name: l.name })),
       },
@@ -358,7 +374,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       }),
     );
     return next;
-  }, [cart, method, role, saleSeq, splitCash, tendered, totals.total]);
+  }, [cart, currentUser, method, saleSeq, splitCash, tendered, totals.total]);
 
   const productName = useCallback(
     (pid: string) => products.find((p) => p.id === pid)?.name ?? 'Item',
@@ -432,22 +448,23 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
 
   const resetAll = useCallback(() => {
     void clearState();
-    setProducts(CATALOG.map((p) => ({ ...p })));
+    setProducts([]);
     setCart([]);
-    setSales(SALES.map((s) => ({ ...s, items: s.items.map((i) => ({ ...i })) })));
-    setSaleSeq(1042);
+    setSales([]);
+    setSaleSeq(1001);
     setCategories(DEFAULT_CATEGORIES);
     setHeld([]);
     setPrinterState({ status: 'none', devices: [], paper: '58', auto: false });
     setScannerState({ beep: true, vibrate: true, mode: 'continuous' });
     setUsers(DEFAULT_USERS);
-    setBackupLast('2 days ago');
+    setBackupLast('never');
     setStoreState({ name: '', address: '', phone: '' });
-    setOwnerPin(OWNER_PIN);
+    setOwnerPin('');
     setVatEnabled(true);
-    setEodStart('1000');
-    setEodActual('');
-    setDayClosed(false);
+    setEod({ day: dayKey(Date.now()), start: '', actual: '' });
+    setClosedDays([]);
+    setCurrentUser(OWNER_NAME);
+    setRole('owner');
     setMethod('cash');
     setTenderedState('');
     setSplitCash('');
@@ -458,14 +475,43 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setOnboarded(false);
   }, []);
 
-  const closeDay = useCallback(() => setDayClosed(true), []);
-  const toggleRole = useCallback(() => setRole((r) => (r === 'owner' ? 'cashier' : 'owner')), []);
+  /** Today's draft; a draft left over from an earlier day starts a blank count. */
+  const eodToday = useMemo<EodDraft>(
+    () => (eod.day === today ? eod : { day: today, start: eod.start, actual: '' }),
+    [eod, today],
+  );
+  const setEodStart = useCallback(
+    (value: string) => setEod({ ...eodToday, start: value }),
+    [eodToday],
+  );
+  const setEodActual = useCallback(
+    (value: string) => setEod({ ...eodToday, actual: value }),
+    [eodToday],
+  );
+  const todayClose = useMemo(
+    () => closedDays.find((c) => c.day === today) ?? null,
+    [closedDays, today],
+  );
+  const closeDay = useCallback(
+    (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted'>) => {
+      setClosedDays((prev) =>
+        prev.some((c) => c.day === today)
+          ? prev
+          : prev.concat([{ ...summary, day: today, closedAt: Date.now(), closedBy: currentUser }]),
+      );
+    },
+    [currentUser, today],
+  );
 
-  const signIn = useCallback((user: string) => {
-    setCurrentUser(user);
-    setRole(user === 'Store owner' ? 'owner' : 'cashier');
-    setSignedIn(true);
-  }, []);
+  const signIn = useCallback(
+    (user: string) => {
+      const found = users.find((u) => u.name === user);
+      setCurrentUser(user);
+      setRole(found?.role === 'Owner' ? 'owner' : 'cashier');
+      setSignedIn(true);
+    },
+    [users],
+  );
 
   const holdCart = useCallback(() => {
     let didHold = false;
@@ -501,12 +547,20 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const addCashier = useCallback(() => {
-    setUsers((prev) =>
-      prev.concat([
-        { name: `Cashier ${prev.filter((u) => u.role === 'Cashier').length + 1}`, role: 'Cashier', active: true },
-      ]),
-    );
+  const addCashier = useCallback((name: string, pin: string) => {
+    setUsers((prev) => prev.concat([{ name, role: 'Cashier', active: true, pin }]));
+  }, []);
+
+  const setUserPin = useCallback((index: number, pin: string) => {
+    setUsers((prev) => prev.map((u, i) => (i === index ? { ...u, pin } : u)));
+  }, []);
+
+  const loadSampleData = useCallback(() => {
+    setProducts(SAMPLE_PRODUCTS.map((p) => ({ ...p })));
+    setSales(sampleSales());
+    setSaleSeq((n) => Math.max(n, 1042));
+    setCart([]);
+    setHeld([]);
   }, []);
 
   const startNewSale = useCallback(() => {
@@ -577,10 +631,12 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       refundSale,
       applyStockChange,
       role,
-      toggleRole,
-      eodStart,
-      eodActual,
-      dayClosed,
+      today,
+      eodStart: eodToday.start,
+      eodActual: eodToday.actual,
+      dayClosed: !!todayClose,
+      todayClose,
+      closedDays,
       setEodStart,
       setEodActual,
       closeDay,
@@ -618,6 +674,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       toggleUser: (index: number) =>
         setUsers((prev) => prev.map((u, i) => (i === index ? { ...u, active: !u.active } : u))),
       addCashier,
+      setUserPin,
+      loadSampleData,
       backupLast,
       setBackupLast,
       hydrated,
@@ -655,10 +713,12 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       refundSale,
       applyStockChange,
       role,
-      toggleRole,
-      eodStart,
-      eodActual,
-      dayClosed,
+      today,
+      eodToday,
+      todayClose,
+      closedDays,
+      setEodStart,
+      setEodActual,
       closeDay,
       showToast,
       globalToast,
@@ -678,6 +738,8 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       scanner,
       users,
       addCashier,
+      setUserPin,
+      loadSampleData,
       backupLast,
       hydrated,
       resetAll,

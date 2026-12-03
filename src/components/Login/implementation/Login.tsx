@@ -14,7 +14,7 @@ export function Login() {
     <View style={styles.screen}>
       <View>
         <Text style={styles.title}>Who&apos;s on the counter?</Text>
-        <Text style={styles.sub}>Enter the 4-digit PIN · demo PIN 1234</Text>
+        <Text style={styles.sub}>Pick your name, then enter your 4-digit PIN</Text>
         <View style={styles.users}>
           {users.map((user) => (
             <Pressable

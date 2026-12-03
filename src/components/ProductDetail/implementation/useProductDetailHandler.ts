@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
 import { money } from '@/domain/catalog';
-import { dayLabel } from '@/domain/sales';
+import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
@@ -12,7 +12,7 @@ type StockMove = { delta: string; label: string; when: string; color: string };
 export function useProductDetailHandler() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { products, sales, deleteProduct, showGlobalToast } = usePosStore();
+  const { products, sales, deleteProduct, showGlobalToast, today } = usePosStore();
   const { askConfirm } = useUiStore();
 
   const product = useMemo(() => products.find((p) => p.id === id) ?? null, [id, products]);
@@ -49,12 +49,12 @@ export function useProductDetailHandler() {
           return {
             delta: `${cameBack ? '+' : '−'}${item.qty}`,
             label: `${cameBack ? `${s.status} back · ` : 'Sold · '}${s.no}`,
-            when: `${dayLabel(s.dayIdx).toLowerCase()} ${s.time}`,
+            when: `${dayLabel(daysAgo(s.at, today)).toLowerCase()} ${clockLabel(s.at)}`,
             color: cameBack ? color.accentSoft : color.textDim,
           };
         }),
     );
-  }, [product, sales, sold]);
+  }, [product, sales, sold, today]);
 
   const remove = useCallback(() => {
     if (!product) return;

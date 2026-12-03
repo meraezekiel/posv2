@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { money } from '@/domain/catalog';
+import { daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 const RANGE_DAYS: Record<string, number> = { Today: 1, '7 days': 7, '30 days': 30 };
@@ -11,11 +12,11 @@ const RANGE_DAYS: Record<string, number> = { Today: 1, '7 days': 7, '30 days': 3
  * only for the share of sales whose products carry a cost.
  */
 export function useReportTotalsHandler(range: string) {
-  const { sales, products, saleAmount, itemPrice, productName, role } = usePosStore();
+  const { sales, products, saleAmount, itemPrice, productName, role, today } = usePosStore();
 
   return useMemo(() => {
     const days = RANGE_DAYS[range] ?? 1;
-    const inRange = sales.filter((s) => s.status === 'Completed' && s.dayIdx < days);
+    const inRange = sales.filter((s) => s.status === 'Completed' && daysAgo(s.at, today) < days);
     const total = inRange.reduce((n, s) => n + saleAmount(s), 0);
 
     let profit = 0;
@@ -76,5 +77,5 @@ export function useReportTotalsHandler(range: string) {
         ),
       })),
     };
-  }, [itemPrice, productName, products, range, role, saleAmount, sales]);
+  }, [itemPrice, productName, products, range, role, saleAmount, sales, today]);
 }

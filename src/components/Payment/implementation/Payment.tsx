@@ -15,6 +15,7 @@ export function Payment() {
     vatLine,
     subtotalLabel,
     vatLabel,
+    showVat,
     totalLabel,
     method,
     setMethod,
@@ -43,10 +44,12 @@ export function Payment() {
             <Text style={styles.summaryLabel}>{countLabel}</Text>
             <Text style={styles.summaryValue}>{subtotalLabel}</Text>
           </View>
-          <View style={styles.summaryRow}>
-            <Text style={styles.summaryLabel}>{vatLine}</Text>
-            <Text style={styles.summaryValue}>{vatLabel}</Text>
-          </View>
+          {showVat ? (
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>{vatLine}</Text>
+              <Text style={styles.summaryValue}>{vatLabel}</Text>
+            </View>
+          ) : null}
           <View style={styles.divider} />
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total</Text>

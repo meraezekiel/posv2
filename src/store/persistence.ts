@@ -2,7 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { CartLine, Product } from '@/domain/catalog';
 import type { SaleRecord } from '@/domain/sales';
-import type { HeldSale, PrinterState, ScannerState, StoreProfile, StoreUser } from '@/domain/settings';
+import type {
+  DayClose,
+  EodDraft,
+  HeldSale,
+  PrinterState,
+  ScannerState,
+  StoreProfile,
+  StoreUser,
+} from '@/domain/settings';
 
 /** Bump when the shape changes; an older blob is ignored rather than migrated. */
 const STORAGE_KEY = 'posv2:state:v1';
@@ -27,9 +35,10 @@ export type PersistedState = {
   scanner: ScannerState;
   users: StoreUser[];
   backupLast: string;
-  eodStart: string;
-  eodActual: string;
-  dayClosed: boolean;
+  /** Today's half-typed cash count; ignored once its day has passed. */
+  eod: EodDraft;
+  /** One record per closed day. */
+  closedDays: DayClose[];
 };
 
 export async function loadState(): Promise<Partial<PersistedState> | null> {

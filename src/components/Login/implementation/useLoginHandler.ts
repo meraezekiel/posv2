@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { PIN_LOCK_MS, PIN_MAX_TRIES } from '@/domain/sales';
+import { OWNER_NAME } from '@/domain/settings';
 import { usePosStore } from '@/store/pos-store';
 
 export function useLoginHandler() {
   const router = useRouter();
   const { users, ownerPin, signIn, showGlobalToast } = usePosStore();
 
-  const [selected, setSelected] = useState('Store owner');
+  const [selected, setSelected] = useState(OWNER_NAME);
   const [digits, setDigits] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -19,9 +20,19 @@ export function useLoginHandler() {
     if (lockTimer.current) clearTimeout(lockTimer.current);
   }, []);
 
+  /** Each person signs in with their own PIN; the owner's also approves voids and refunds. */
+  const selectedUser = users.find((u) => u.name === selected && u.active);
+  const expectedPin = selectedUser?.role === 'Owner' ? ownerPin : selectedUser?.pin;
+
   const check = useCallback(
     (entered: string) => {
-      if (entered === ownerPin) {
+      if (!expectedPin) {
+        // Not a wrong guess — this person simply has no PIN yet.
+        setDigits('');
+        setError('No PIN set yet · ask the owner to set one in More › Users and PINs');
+        return;
+      }
+      if (entered === expectedPin) {
         setDigits('');
         setTries(0);
         setError(null);
@@ -45,7 +56,7 @@ export function useLoginHandler() {
         setError(`Wrong PIN · ${PIN_MAX_TRIES - next} tries left`);
       }
     },
-    [ownerPin, router, selected, showGlobalToast, signIn, tries],
+    [expectedPin, router, selected, showGlobalToast, signIn, tries],
   );
 
   const press = useCallback(

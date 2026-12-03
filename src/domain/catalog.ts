@@ -1,5 +1,6 @@
 /**
- * Seed catalog and scan sequence, copied from the design prototype.
+ * Product types, plus an optional sample catalog from the design prototype.
+ * A new store starts with no products; the sample is only loaded on request.
  * Phase 1 keeps everything on the device; there is no sync yet.
  */
 export type Product = {
@@ -34,7 +35,8 @@ export type Sale = {
   method: string;
 };
 
-export const CATALOG: Product[] = [
+/** Sample products for a demo — loaded from Backup and restore, never by default. */
+export const SAMPLE_PRODUCTS: Product[] = [
   { id: 'p1', name: 'Coke Mismo 300ml', price: 20, cost: 16.5, stock: 24, low: 6, unit: 'pc', barcode: '4801981101016' },
   { id: 'p2', name: 'Lucky Me Pancit Canton Kalamansi', price: 18, cost: 14.75, stock: 40, low: 10, unit: 'pc', barcode: '4800016644108' },
   { id: 'p3', name: 'Kopiko Brown 3-in-1 sachet', price: 9, cost: 7.2, stock: 5, low: 12, unit: 'pc', barcode: '8991002103016' },

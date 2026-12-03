@@ -13,7 +13,7 @@ import { useSettingsHandler } from './useSettingsHandler';
 
 /** Shell for the four settings sub-pages behind More. */
 export function Settings() {
-  const { back, title, page } = useSettingsHandler();
+  const { back, title, page, locked } = useSettingsHandler();
 
   return (
     <View style={styles.screen}>
@@ -25,10 +25,16 @@ export function Settings() {
       </View>
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
-        {page === 'printer' ? <PrinterSettings /> : null}
-        {page === 'scanner' ? <ScannerSettings /> : null}
-        {page === 'users' ? <UsersSettings /> : null}
-        {page === 'backup' ? <BackupSettings /> : null}
+        {locked ? (
+          <Text style={styles.locked}>Owner only · sign in as the owner to open this page.</Text>
+        ) : (
+          <>
+            {page === 'printer' ? <PrinterSettings /> : null}
+            {page === 'scanner' ? <ScannerSettings /> : null}
+            {page === 'users' ? <UsersSettings /> : null}
+            {page === 'backup' ? <BackupSettings /> : null}
+          </>
+        )}
       </ScrollView>
 
       <GlobalToast />
@@ -58,6 +64,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backText: { fontFamily: font.regular, fontSize: 15, color: color.text },
+  locked: { fontFamily: font.regular, fontSize: 13, lineHeight: 20, color: color.textDim },
   headerTitle: { fontFamily: font.medium, fontSize: 15, color: color.text },
   body: { flex: 1, minHeight: 0 },
   bodyContent: { padding: 12, paddingBottom: 24 },

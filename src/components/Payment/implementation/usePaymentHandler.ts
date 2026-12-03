@@ -47,6 +47,8 @@ export function usePaymentHandler() {
     vatLine: vatEnabled ? 'VAT incl. 12%' : 'No VAT',
     subtotalLabel: money(subtotal),
     vatLabel: money(vat),
+    /** A store without VAT shows no VAT line at all. */
+    showVat: vatEnabled,
     totalLabel: money(total),
     method,
     setMethod,

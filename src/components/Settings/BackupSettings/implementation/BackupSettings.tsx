@@ -7,7 +7,7 @@ import { useBackupSettingsHandler } from './useBackupSettingsHandler';
 
 /** Back up to this phone, or restore an earlier one. */
 export function BackupSettings() {
-  const { state, sub, backup, restore, startFresh } = useBackupSettingsHandler();
+  const { state, sub, backup, restore, loadSample, startFresh } = useBackupSettingsHandler();
 
   return (
     <View>
@@ -27,6 +27,10 @@ export function BackupSettings() {
         Everything lives on this phone in Phase 1 — a weekly backup is the only safety net until the
         web dashboard lands.
       </Text>
+
+      <Pressable onPress={loadSample} accessibilityRole="button" style={styles.secondary}>
+        <Text style={styles.secondaryText}>Load sample data · for a demo</Text>
+      </Pressable>
 
       <Pressable onPress={startFresh} accessibilityRole="button" style={styles.danger}>
         <Text style={styles.dangerText}>Start fresh · erase this phone</Text>

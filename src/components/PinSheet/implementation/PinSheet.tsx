@@ -56,7 +56,7 @@ export function PinSheet({ purpose, onCancel, onSuccess }: PinSheetProps) {
             </Pressable>
           </View>
 
-          <Text style={styles.footnote}>Demo PIN is 1234 · 5 wrong tries locks for 30 seconds</Text>
+          <Text style={styles.footnote}>5 wrong tries locks for 30 seconds</Text>
         </View>
       </View>
     </Modal>
