@@ -5,7 +5,7 @@ import { color, font, radius } from '@/theme/tokens';
 
 import { usePinSheetHandler } from './usePinSheetHandler';
 
-export type PinPurpose = 'void' | 'refund' | 'settle' | 'oversell' | null;
+export type PinPurpose = 'void' | 'refund' | 'settle' | 'oversell' | 'cashout' | null;
 
 type PinSheetProps = {
   purpose: PinPurpose;

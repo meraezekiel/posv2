@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { PinSheet } from '../../PinSheet/implementation/PinSheet';
+import { CashOutSheet } from '../CashOutSheet/implementation/CashOutSheet';
 import { useEndOfDayHandler } from './useEndOfDayHandler';
 
 /** Cash count: starting float against today's cash sales, then close the day. */
@@ -23,6 +25,17 @@ export function EndOfDay() {
     canClose,
     closeLabel,
     close,
+    cashOutValue,
+    cashOutRows,
+    askCashOut,
+    askVoid,
+    pinPurpose,
+    cancelPin,
+    onPinSuccess,
+    sheetOpen,
+    closeSheet,
+    saveCashOut,
+    available,
   } = useEndOfDayHandler();
 
   return (
@@ -57,13 +70,53 @@ export function EndOfDay() {
             <Text style={styles.cardLabel}>{cashLabel}</Text>
             <Text style={styles.cardValue}>{cashSales}</Text>
           </View>
+          {cashOutValue ? (
+            <View style={styles.cardRow}>
+              <Text style={styles.cardLabel}>Cash taken out</Text>
+              <Text style={styles.cardValue}>{cashOutValue}</Text>
+            </View>
+          ) : null}
           <View style={styles.cardRow}>
             <Text style={styles.cardLabel}>Expected in drawer</Text>
             <Text style={styles.cardValue}>{expected}</Text>
           </View>
         </View>
 
-        <Text style={styles.label}>Actual cash counted</Text>
+        <View style={styles.outHeader}>
+          <Text style={styles.outTitle}>Cash out today</Text>
+          <Pressable
+            onPress={askCashOut}
+            accessibilityRole="button"
+            accessibilityLabel="Record a cash out"
+            style={styles.outBtn}>
+            <Text style={styles.outBtnText}>+ Record cash out</Text>
+          </Pressable>
+        </View>
+        {cashOutRows.length === 0 ? (
+          <Text style={styles.outEmpty}>
+            Nothing taken out today. If the owner takes money for supplies or personal use, record it here so the count still balances.
+          </Text>
+        ) : (
+          cashOutRows.map((r) => (
+            <View key={r.id} style={styles.outRow}>
+              <View style={styles.outText}>
+                <Text style={[styles.outReason, r.voided && styles.struck]}>{r.title}</Text>
+                <Text style={styles.outMeta}>{r.meta}</Text>
+                {r.voided ? <Text style={styles.outMeta}>{r.voidedNote}</Text> : null}
+              </View>
+              <View style={styles.outRight}>
+                <Text style={[styles.outAmount, r.voided && styles.struck]}>{r.amount}</Text>
+                {r.canVoid ? (
+                  <Pressable onPress={() => askVoid(r.id)} accessibilityRole="button" accessibilityLabel={`Void cash out ${r.amount}`}>
+                    <Text style={styles.outVoid}>Void</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          ))
+        )}
+
+        <Text style={[styles.label, styles.labelSpaced]}>Actual cash counted</Text>
         <TextInput
           value={actual}
           onChangeText={setActual}
@@ -80,6 +133,9 @@ export function EndOfDay() {
         </View>
         <Text style={styles.note}>{note}</Text>
       </ScrollView>
+
+      <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
+      {sheetOpen ? <CashOutSheet available={available} onCancel={closeSheet} onSave={saveCashOut} /> : null}
 
       <View style={styles.footer}>
         <Pressable
@@ -134,6 +190,36 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inputSpaced: { marginBottom: 12 },
+  labelSpaced: { marginTop: 16 },
+  outHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 8 },
+  outTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },
+  outBtn: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: color.accentLine,
+    backgroundColor: color.accentInk,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outBtnText: { fontFamily: font.medium, fontSize: 12.5, color: color.textBright },
+  outEmpty: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint },
+  outRow: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 12,
+    marginBottom: 8,
+    borderRadius: radius.md,
+    backgroundColor: color.surfaceSunken,
+  },
+  outText: { flex: 1 },
+  outReason: { fontFamily: font.medium, fontSize: 13, color: color.text },
+  outMeta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: 2 },
+  outRight: { alignItems: 'flex-end', justifyContent: 'space-between' },
+  outAmount: { fontFamily: font.medium, fontSize: 13.5, color: color.text, ...tabularNums },
+  outVoid: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, paddingVertical: 8 },
+  struck: { textDecorationLine: 'line-through', color: color.textFaint },
   card: {
     padding: 12,
     borderRadius: radius.md,

@@ -1,10 +1,14 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
+import { CashOutReason, cashOutTotal, todaysCashOutLog, todaysCashOuts } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { SaleRecord, clockLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
+import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
+
+import type { PinPurpose } from '../../PinSheet/implementation/PinSheet';
 
 /**
  * Cash that went into the drawer: cash sales in full, plus the cash half of a
@@ -37,8 +41,15 @@ export function useEndOfDayHandler() {
     todayClose,
     closeDay,
     utangPayments,
+    cashOuts,
+    recordCashOut,
+    voidCashOut,
     showGlobalToast,
   } = usePosStore();
+  const { askConfirm } = useUiStore();
+
+  const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const isOwner = role === 'owner';
   const closed = !!todayClose;
@@ -63,6 +74,10 @@ export function useEndOfDayHandler() {
     [saleAmount, todaysSales, utangToday],
   );
 
+  /** Cash the owner took out today; voided entries stay on the list but stop counting. */
+  const outToday = useMemo(() => cashOutTotal(todaysCashOuts(cashOuts, today)), [cashOuts, today]);
+  const outLog = useMemo(() => todaysCashOutLog(cashOuts, today), [cashOuts, today]);
+
   /** Sales rung up after the day was closed — on today's list, but not in its count. */
   const afterClose = useMemo(
     () => (todayClose ? todaysSales.filter((s) => s.at > todayClose.closedAt) : []),
@@ -72,7 +87,8 @@ export function useEndOfDayHandler() {
   // Once closed, the screen shows what was saved, not a live recount.
   const startValue = todayClose ? String(todayClose.start) : eodStart;
   const cashSales = todayClose ? todayClose.cashSales : cashToday;
-  const expected = todayClose ? todayClose.expected : (Number(eodStart) || 0) + cashToday;
+  const cashOutShown = todayClose ? (todayClose.cashOut ?? 0) : outToday;
+  const expected = todayClose ? todayClose.expected : (Number(eodStart) || 0) + cashToday - outToday;
   const actualValue = todayClose ? String(todayClose.counted) : eodActual;
   const counted = !!actualValue;
   const difference = (Number(actualValue) || 0) - expected;
@@ -87,10 +103,63 @@ export function useEndOfDayHandler() {
       cashSales: cashToday,
       expected,
       counted: Number(eodActual) || 0,
+      cashOut: outToday,
     });
     showGlobalToast('Day closed · tomorrow starts a fresh count');
     router.back();
-  }, [canClose, cashToday, closeDay, eodActual, eodStart, expected, router, showGlobalToast]);
+  }, [canClose, cashToday, closeDay, eodActual, eodStart, expected, outToday, router, showGlobalToast]);
+
+  const askCashOut = useCallback(() => {
+    if (closed) {
+      showGlobalToast('Today is closed — nothing more can be taken out');
+      return;
+    }
+    if (!isOwner) {
+      showGlobalToast('Cashiers can’t do this — ask the owner');
+      return;
+    }
+    setPinPurpose('cashout');
+  }, [closed, isOwner, showGlobalToast]);
+
+  const onPinSuccess = useCallback(() => {
+    setPinPurpose(null);
+    setSheetOpen(true);
+  }, []);
+
+  const saveCashOut = useCallback(
+    (amount: number, reason: CashOutReason, note: string) => {
+      recordCashOut(amount, reason, note);
+      setSheetOpen(false);
+      showGlobalToast(`Cash out recorded · ${money(amount)} · ${reason}`);
+    },
+    [recordCashOut, showGlobalToast],
+  );
+
+  const askVoid = useCallback(
+    (id: string) => {
+      if (closed || !isOwner) return;
+      askConfirm({
+        title: 'Void this cash out?',
+        body: 'It stays on the list, marked voided, and the expected cash goes back up.',
+        label: 'Void it',
+        action: () => {
+          voidCashOut(id);
+          showGlobalToast('Cash out voided');
+        },
+      });
+    },
+    [askConfirm, closed, isOwner, showGlobalToast, voidCashOut],
+  );
+
+  const cashOutRows = outLog.map((c) => ({
+    id: c.id,
+    amount: `−${money(c.amount)}`,
+    title: c.reason,
+    meta: `${clockLabel(c.at)} · by ${c.by}${c.note ? ` · ${c.note}` : ''}`,
+    voided: !!c.voidedAt,
+    voidedNote: c.voidedAt ? `Voided ${clockLabel(c.voidedAt)} by ${c.voidedBy ?? 'owner'}` : '',
+    canVoid: !c.voidedAt && !closed && isOwner,
+  }));
 
   const afterCloseCash = drawerCash(afterClose, saleAmount);
 
@@ -104,6 +173,7 @@ export function useEndOfDayHandler() {
       !todayClose && utangToday > 0
         ? `Cash sales + ${money(utangToday)} utang paid`
         : 'Cash sales today',
+    cashOutValue: cashOutShown > 0 ? `−${money(cashOutShown)}` : '',
     expected: money(expected),
     actual: actualValue,
     setActual: setEodActual,
@@ -129,5 +199,16 @@ export function useEndOfDayHandler() {
           ? 'Close the day'
           : 'Enter the counted cash',
     close,
+
+    cashOutRows,
+    askCashOut,
+    askVoid,
+    pinPurpose,
+    cancelPin: useCallback(() => setPinPurpose(null), []),
+    onPinSuccess,
+    sheetOpen,
+    closeSheet: useCallback(() => setSheetOpen(false), []),
+    saveCashOut,
+    available: expected,
   };
 }

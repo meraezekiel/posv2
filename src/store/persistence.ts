@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { CartLine, Product } from '@/domain/catalog';
+import type { CashOut } from '@/domain/cashout';
 import type { Customer, UtangPayment } from '@/domain/customers';
 import type { SaleRecord } from '@/domain/sales';
 import type { StockMove } from '@/domain/stock';
@@ -44,6 +45,8 @@ export type PersistedState = {
   /** Customers who buy on Utang, and what they've paid back. */
   customers: Customer[];
   utangPayments: UtangPayment[];
+  /** Cash the owner took out of the drawer; kept for good, voided entries included. */
+  cashOuts: CashOut[];
   /** Stock-ins, adjustments and returns, for each product's history. */
   stockMoves: StockMove[];
 };

@@ -17,6 +17,7 @@ import {
   VAT_RATE,
   money,
 } from '@/domain/catalog';
+import { CashOut, CashOutReason } from '@/domain/cashout';
 import { Customer, SAMPLE_CUSTOMERS, UtangPayment } from '@/domain/customers';
 import {
   Role,
@@ -83,6 +84,10 @@ type PosStore = {
   setSaleCustomerId: (id: string | null) => void;
   addCustomer: (name: string, phone?: string) => Customer;
   recordUtangPayment: (customerId: string, amount: number) => void;
+  /** Cash the owner took out of the drawer, and the way to void a mistake. */
+  cashOuts: CashOut[];
+  recordCashOut: (amount: number, reason: CashOutReason, note?: string) => void;
+  voidCashOut: (id: string) => void;
 
   saveProduct: (product: Product) => void;
   findByBarcode: (barcode: string) => Product | undefined;
@@ -119,7 +124,7 @@ type PosStore = {
   closedDays: DayClose[];
   setEodStart: (value: string) => void;
   setEodActual: (value: string) => void;
-  closeDay: (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted'>) => void;
+  closeDay: (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted' | 'cashOut'>) => void;
 
   showToast: (message: string) => void;
   /** The wider, longer-lived toast Phase 2 screens use for confirmations. */
@@ -201,6 +206,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const [closedDays, setClosedDays] = useState<DayClose[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [utangPayments, setUtangPayments] = useState<UtangPayment[]>([]);
+  const [cashOuts, setCashOuts] = useState<CashOut[]>([]);
   const [saleCustomerId, setSaleCustomerId] = useState<string | null>(null);
   const [vatEnabled, setVatEnabled] = useState(true);
 
@@ -263,6 +269,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     if (saved.closedDays) setClosedDays(saved.closedDays);
     if (saved.customers) setCustomers(saved.customers);
     if (saved.utangPayments) setUtangPayments(saved.utangPayments);
+    if (saved.cashOuts) setCashOuts(saved.cashOuts);
     if (saved.stockMoves) setStockMoves(saved.stockMoves);
   }
 
@@ -288,6 +295,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       closedDays,
       customers,
       utangPayments,
+      cashOuts,
       stockMoves,
     });
   }, [
@@ -310,6 +318,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     closedDays,
     customers,
     utangPayments,
+    cashOuts,
     stockMoves,
   ]);
 
@@ -584,6 +593,35 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     [currentUser],
   );
 
+  const recordCashOut = useCallback(
+    (amount: number, reason: CashOutReason, note?: string) => {
+      if (!(amount > 0)) return;
+      setCashOuts((prev) =>
+        prev.concat([
+          {
+            id: `co${Date.now()}`,
+            at: Date.now(),
+            by: currentUser,
+            amount: Math.round(amount * 100) / 100,
+            reason,
+            ...(note?.trim() ? { note: note.trim() } : {}),
+          },
+        ]),
+      );
+    },
+    [currentUser],
+  );
+
+  // A mistake is voided, never deleted: the entry stays with who voided it and when.
+  const voidCashOut = useCallback(
+    (id: string) => {
+      setCashOuts((prev) =>
+        prev.map((c) => (c.id === id && !c.voidedAt ? { ...c, voidedAt: Date.now(), voidedBy: currentUser } : c)),
+      );
+    },
+    [currentUser],
+  );
+
   const applyStockChange = useCallback(
     (
       productId: string,
@@ -637,6 +675,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setClosedDays([]);
     setCustomers([]);
     setUtangPayments([]);
+    setCashOuts([]);
     setStockMoves([]);
     setSaleCustomerId(null);
     setCurrentUser(OWNER_NAME);
@@ -669,7 +708,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     [closedDays, today],
   );
   const closeDay = useCallback(
-    (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted'>) => {
+    (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted' | 'cashOut'>) => {
       setClosedDays((prev) =>
         prev.some((c) => c.day === today)
           ? prev
@@ -795,6 +834,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       closedDays,
       customers,
       utangPayments,
+      cashOuts,
       stockMoves,
     }),
     [
@@ -816,6 +856,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       closedDays,
       customers,
       utangPayments,
+      cashOuts,
       stockMoves,
     ],
   );
@@ -827,6 +868,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setCart([]);
     setCustomers([]);
     setUtangPayments([]);
+    setCashOuts([]);
     setStockMoves([]);
     setClosedDays([]);
     setHeld([]);
@@ -876,6 +918,9 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       setSaleCustomerId,
       addCustomer,
       recordUtangPayment,
+      cashOuts,
+      recordCashOut,
+      voidCashOut,
       saveProduct,
       findByBarcode,
       isBarcodeTaken,
@@ -970,6 +1015,9 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       saleCustomerId,
       addCustomer,
       recordUtangPayment,
+      cashOuts,
+      recordCashOut,
+      voidCashOut,
       saveProduct,
       findByBarcode,
       isBarcodeTaken,

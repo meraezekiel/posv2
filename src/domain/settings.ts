@@ -64,4 +64,6 @@ export type DayClose = {
   cashSales: number;
   expected: number;
   counted: number;
+  /** Cash taken out of the drawer that day; older records have none. */
+  cashOut?: number;
 };
