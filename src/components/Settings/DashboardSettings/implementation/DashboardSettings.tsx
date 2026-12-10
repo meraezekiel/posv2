@@ -54,6 +54,7 @@ export function DashboardSettings() {
           style={styles.input}
         />
         {h.formError ? <Text style={styles.error}>{h.formError}</Text> : null}
+        {h.formInfo ? <Text style={styles.info}>{h.formInfo}</Text> : null}
 
         <Pressable
           onPress={h.signIn}
@@ -71,6 +72,16 @@ export function DashboardSettings() {
           style={[styles.secondary, !h.canSubmit && styles.off]}>
           <Text style={styles.secondaryText}>Create a new owner account</Text>
         </Pressable>
+        {h.showForgot ? (
+          <Pressable
+            onPress={h.forgotPassword}
+            disabled={!h.canReset}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !h.canReset }}
+            style={[styles.link, !h.canReset && styles.off]}>
+            <Text style={styles.linkText}>Forgot password? Email me a reset link</Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.hint}>Use the same email and password to sign in on the web dashboard.</Text>
       </View>
     );
@@ -152,6 +163,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   error: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginTop: 8 },
+  info: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentSoft, marginTop: 8 },
+  link: { minHeight: 44, marginTop: 6, alignItems: 'center', justifyContent: 'center' },
+  linkText: { fontFamily: font.medium, fontSize: 12.5, color: color.accentSoft },
   primary: {
     minHeight: 48,
     marginTop: 14,
