@@ -1,15 +1,22 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
-import { cashOutTotal } from '@/domain/cashout';
+import { cashOutTotal, describeCashOut } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
-import { clockLabel, dayKey, keyLabel } from '@/domain/sales';
+import { dayKey, keyLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
-/** Every cash out ever recorded, newest day first, voided ones included and marked. */
+import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
+
+/**
+ * Every cash out ever recorded, newest day first. Anyone signed in can read it,
+ * cashiers included, with the full audit trail. Only the owner can change today's.
+ */
 export function useCashOutHistoryHandler() {
   const router = useRouter();
   const { cashOuts, today } = usePosStore();
+  const actions = useCashOutActions();
+  const [open, setOpen] = useState<string[]>([]);
 
   const days = useMemo(() => {
     const byDay = new Map<string, typeof cashOuts>();
@@ -22,16 +29,9 @@ export function useCashOutHistoryHandler() {
       title: keyLabel(day, today),
       // Voided entries stay on the list but don't count toward the day's total.
       total: money(cashOutTotal(list.filter((c) => !c.voidedAt))),
-      entries: list.map((c) => ({
-        id: c.id,
-        amount: `−${money(c.amount)}`,
-        title: c.reason,
-        meta: `${clockLabel(c.at)} · by ${c.by}${c.note ? ` · ${c.note}` : ''}`,
-        voided: !!c.voidedAt,
-        voidedNote: c.voidedAt ? `Voided ${clockLabel(c.voidedAt)} by ${c.voidedBy ?? 'owner'}` : '',
-      })),
+      entries: list.map((c) => ({ ...describeCashOut(c), canAct: actions.canAct(c), entry: c, trailOpen: open.includes(c.id) })),
     }));
-  }, [cashOuts, today]);
+  }, [actions, cashOuts, open, today]);
 
   const grand = useMemo(() => cashOutTotal(cashOuts.filter((c) => !c.voidedAt)), [cashOuts]);
 
@@ -40,5 +40,10 @@ export function useCashOutHistoryHandler() {
     days,
     empty: cashOuts.length === 0,
     summary: `${money(grand)} taken out in total`,
+    toggleTrail: useCallback((id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.concat([id]))), []),
+    edit: actions.edit,
+    askVoid: actions.askVoid,
+    flow: actions.flow,
+    closeFlow: actions.close,
   };
 }

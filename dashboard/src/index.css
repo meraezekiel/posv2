@@ -227,7 +227,15 @@ table.top th { font-size: 13px; color: var(--muted); font-weight: 600; }
 }
 .badge { display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 13px; background: var(--ok-bg); color: var(--ok); white-space: nowrap; }
 .badge.voided, .badge.refunded { background: var(--warn-bg); color: var(--warn); }
-.badge.partly-refunded { background: var(--part-bg); color: var(--part); }
+.badge.partly-refunded, .badge.edited { background: var(--part-bg); color: var(--part); }
+
+/* Cash outs: each row opens to its audit trail. */
+.cashout details > summary { list-style: none; cursor: pointer; }
+.cashout details > summary::-webkit-details-marker { display: none; }
+.cashout-total { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 12px; }
+.cashout-total .muted { font-size: 14px; font-weight: 400; }
+.trail { margin: 8px 0 4px; padding: 10px 14px 10px 30px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: 14px; line-height: 1.6; }
+.trail em { color: var(--text); font-style: normal; }
 
 .back { display: inline-flex; align-items: center; min-height: 40px; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; margin: 0 0 8px; }

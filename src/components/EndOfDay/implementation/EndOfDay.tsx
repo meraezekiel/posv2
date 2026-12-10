@@ -29,8 +29,9 @@ export function EndOfDay() {
     cashOutValue,
     cashOutRows,
     askCashOut,
+    editCashOut,
     askVoid,
-    cashOutOpen,
+    cashOutFlow,
     closeCashOut,
     needsReason,
     reasons,
@@ -112,14 +113,20 @@ export function EndOfDay() {
               <View style={styles.outText}>
                 <Text style={[styles.outReason, r.voided && styles.struck]}>{r.title}</Text>
                 <Text style={styles.outMeta}>{r.meta}</Text>
+                {r.edited ? <Text style={styles.outEdited}>Edited · {r.originalNote}</Text> : null}
                 {r.voided ? <Text style={styles.outMeta}>{r.voidedNote}</Text> : null}
               </View>
               <View style={styles.outRight}>
                 <Text style={[styles.outAmount, r.voided && styles.struck]}>{r.amount}</Text>
-                {r.canVoid ? (
-                  <Pressable onPress={() => askVoid(r.id)} accessibilityRole="button" accessibilityLabel={`Void cash out ${r.amount}`}>
-                    <Text style={styles.outVoid}>Void</Text>
-                  </Pressable>
+                {r.canAct ? (
+                  <View style={styles.outActions}>
+                    <Pressable onPress={() => editCashOut(r.entry)} accessibilityRole="button" accessibilityLabel={`Edit cash out ${r.amount}`}>
+                      <Text style={styles.outVoid}>Edit</Text>
+                    </Pressable>
+                    <Pressable onPress={() => askVoid(r.entry)} accessibilityRole="button" accessibilityLabel={`Void cash out ${r.amount}`}>
+                      <Text style={styles.outVoid}>Void</Text>
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -179,7 +186,7 @@ export function EndOfDay() {
       </ScrollView>
 
       <GlobalToast />
-      {cashOutOpen ? <CashOutFlow onClose={closeCashOut} /> : null}
+      {cashOutFlow ? <CashOutFlow mode={cashOutFlow} onClose={closeCashOut} /> : null}
 
       <View style={styles.footer}>
         <Pressable
@@ -291,6 +298,8 @@ const styles = StyleSheet.create({
   outMeta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: 2 },
   outRight: { alignItems: 'flex-end', justifyContent: 'space-between' },
   outAmount: { fontFamily: font.medium, fontSize: 13.5, color: color.text, ...tabularNums },
+  outEdited: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.accentPale, marginTop: 2 },
+  outActions: { flexDirection: 'row', gap: 14 },
   outVoid: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, paddingVertical: 8 },
   struck: { textDecorationLine: 'line-through', color: color.textFaint },
   card: {

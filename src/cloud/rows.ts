@@ -1,3 +1,4 @@
+import { CashOut, cashOutEvents, wasEdited } from '@/domain/cashout';
 import type { Product } from '@/domain/catalog';
 import { SaleItem, SaleRecord } from '@/domain/sales';
 
@@ -25,6 +26,20 @@ export type SaleRow = {
   ref_no: string | null;
   customer_name: string | null;
   items: { pid: string; name: string; qty: number; refunded: number; price: number }[];
+};
+
+/** A cash out as the dashboard's `cash_outs` table holds it, with its whole audit trail. */
+export type CashOutRow = {
+  id: string;
+  at: string;
+  by_name: string;
+  amount: number;
+  reason: string;
+  note: string | null;
+  status: 'Recorded' | 'Edited' | 'Voided';
+  voided_at: string | null;
+  voided_by: string | null;
+  events: { type: string; at: string; by: string; amount: number; reason: string; note?: string; why?: string }[];
 };
 
 const cents = (n: number) => Math.round(n * 100) / 100;
@@ -66,6 +81,29 @@ export function saleRow(
       qty: i.qty,
       refunded: i.refunded ?? 0,
       price: cents(itemPrice(i)),
+    })),
+  };
+}
+
+export function cashOutRow(c: CashOut): CashOutRow {
+  return {
+    id: c.id,
+    at: new Date(c.at).toISOString(),
+    by_name: c.by,
+    amount: cents(c.amount),
+    reason: c.reason,
+    note: c.note ?? null,
+    status: c.voidedAt ? 'Voided' : wasEdited(c) ? 'Edited' : 'Recorded',
+    voided_at: c.voidedAt ? new Date(c.voidedAt).toISOString() : null,
+    voided_by: c.voidedBy ?? null,
+    events: cashOutEvents(c).map((e) => ({
+      type: e.type,
+      at: new Date(e.at).toISOString(),
+      by: e.by,
+      amount: cents(e.amount),
+      reason: e.reason,
+      ...(e.note ? { note: e.note } : {}),
+      ...(e.why ? { why: e.why } : {}),
     })),
   };
 }

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from './client';
-import { ProductRow, SaleRow, signature } from './rows';
+import { CashOutRow, ProductRow, SaleRow, signature } from './rows';
 
 /**
  * Mirrors the phone into the owner's online tables: what changed since the
@@ -13,6 +13,8 @@ export type SyncMemo = {
   userId: string;
   products: Record<string, string>;
   sales: Record<string, string>;
+  /** Absent in memos saved before cash outs were synced. */
+  cashOuts?: Record<string, string>;
 };
 
 const MEMO_KEY = 'posv2:cloud-sync:v1';
@@ -108,21 +110,49 @@ async function mirror<Row extends object>(
   return next;
 }
 
+/**
+ * Cash outs only ever go up: new and changed entries are sent, and nothing is
+ * deleted online, even if the phone is wiped, so the audit trail outlives the phone.
+ * A table that isn't set up yet (or a refused edit of the trail) must not stop the
+ * products and sales from syncing, so those two cases are skipped here.
+ */
+async function pushCashOuts(userId: string, rows: CashOutRow[], sent: Record<string, string>): Promise<Record<string, string>> {
+  const db = client();
+  const next: Record<string, string> = { ...sent };
+  const changed = rows.filter((row) => sent[row.id] !== signature(row));
+  for (let i = 0; i < changed.length; i += BATCH) {
+    const slice = changed.slice(i, i + BATCH);
+    const batch = slice.map((row) => ({ ...row, owner_id: userId, updated_at: new Date().toISOString() }));
+    const { error } = await db.from('cash_outs').upsert(batch, { onConflict: 'owner_id,id' });
+    if (error) {
+      const text = `${error.code ?? ''} ${error.message}`;
+      // Missing table (migration not run yet) or the audit-trail guard: leave them for a later try.
+      if (/PGRST205|42P01|does not exist|schema cache|audit trail/i.test(text)) return next;
+      throw error;
+    }
+    slice.forEach((row) => (next[row.id] = signature(row)));
+  }
+  return next;
+}
+
 export type SyncInput = {
   storeName: string;
   vatEnabled: boolean;
   products: ProductRow[];
   sales: SaleRow[];
+  cashOuts: CashOutRow[];
 };
 
 /** One full sync. Returns the memo to keep; throws if any step failed (the next sync retries). */
 export async function pushAll(userId: string, input: SyncInput, memo: SyncMemo | null): Promise<SyncMemo> {
   const db = client();
   const fresh = !memo || memo.userId !== userId;
-  const sent = fresh ? { userId, products: {}, sales: {} } : memo;
+  const sent = fresh ? { userId, products: {}, sales: {}, cashOuts: {} } : memo;
 
   const products = await mirror('products', 'id', userId, input.products, (r) => r.id, sent.products, fresh);
   const sales = await mirror('sales', 'no', userId, input.sales, (r) => r.no, sent.sales, fresh);
+
+  const cashOuts = await pushCashOuts(userId, input.cashOuts, sent.cashOuts ?? {});
 
   const { error } = await db.from('stores').upsert(
     { owner_id: userId, name: input.storeName, vat_enabled: input.vatEnabled, synced_at: new Date().toISOString() },
@@ -130,7 +160,7 @@ export async function pushAll(userId: string, input: SyncInput, memo: SyncMemo |
   );
   if (error) throw error;
 
-  const next = { userId, products, sales };
+  const next = { userId, products, sales, cashOuts };
   await saveMemo(next);
   return next;
 }

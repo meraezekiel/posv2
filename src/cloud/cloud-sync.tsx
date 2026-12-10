@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { usePosStore } from '@/store/pos-store';
 
 import { cloudConfigured, supabase } from './client';
-import { productRow, saleRow } from './rows';
+import { cashOutRow, productRow, saleRow } from './rows';
 import { SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
 
 /** How long after the last change a sync starts, so a burst of scans sends once. */
@@ -54,7 +54,7 @@ function readable(error: unknown): string {
 }
 
 export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
-  const { products, sales, store, vatEnabled, saleAmount, itemPrice, productName, hydrated } = usePosStore();
+  const { products, sales, cashOuts, store, vatEnabled, saleAmount, itemPrice, productName, hydrated } = usePosStore();
 
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<CloudStatus>(cloudConfigured ? 'signed-out' : 'unavailable');
@@ -127,8 +127,9 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       vatEnabled,
       products: products.map(productRow),
       sales: sales.map((s) => saleRow(s, saleAmount(s), itemPrice, (i) => i.name || productName(i.pid))),
+      cashOuts: cashOuts.map(cashOutRow),
     }),
-    [itemPrice, productName, products, saleAmount, sales, store.name, vatEnabled],
+    [cashOuts, itemPrice, productName, products, saleAmount, sales, store.name, vatEnabled],
   );
   const latest = useRef(rows);
   useEffect(() => {

@@ -17,7 +17,7 @@ import {
   VAT_RATE,
   money,
 } from '@/domain/catalog';
-import { CashOut, CashOutReason } from '@/domain/cashout';
+import { CashOut, CashOutReason, cashOutEvents } from '@/domain/cashout';
 import { Customer, SAMPLE_CUSTOMERS, UtangPayment } from '@/domain/customers';
 import {
   Role,
@@ -88,6 +88,8 @@ type PosStore = {
   /** Cash the owner took out of the drawer, and the way to void a mistake. */
   cashOuts: CashOut[];
   recordCashOut: (amount: number, reason: CashOutReason, note?: string) => void;
+  /** Changes an entry but keeps what was first typed; `why` is required for the audit trail. */
+  editCashOut: (id: string, amount: number, reason: CashOutReason, note: string | undefined, why: string) => void;
   voidCashOut: (id: string) => void;
 
   saveProduct: (product: Product) => void;
@@ -599,17 +601,48 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   const recordCashOut = useCallback(
     (amount: number, reason: CashOutReason, note?: string) => {
       if (!(amount > 0)) return;
+      const at = Date.now();
+      const cents = Math.round(amount * 100) / 100;
+      const cleanNote = note?.trim() || undefined;
       setCashOuts((prev) =>
         prev.concat([
           {
-            id: `co${Date.now()}`,
-            at: Date.now(),
+            id: `co${at}`,
+            at,
             by: currentUser,
-            amount: Math.round(amount * 100) / 100,
+            amount: cents,
             reason,
-            ...(note?.trim() ? { note: note.trim() } : {}),
+            ...(cleanNote ? { note: cleanNote } : {}),
+            events: [{ type: 'recorded', at, by: currentUser, amount: cents, reason, ...(cleanNote ? { note: cleanNote } : {}) }],
           },
         ]),
+      );
+    },
+    [currentUser],
+  );
+
+  // An edit adds a step to the trail and keeps the original input; nothing is overwritten.
+  const editCashOut = useCallback(
+    (id: string, amount: number, reason: CashOutReason, note: string | undefined, why: string) => {
+      if (!(amount > 0) || !why.trim()) return;
+      const at = Date.now();
+      const cents = Math.round(amount * 100) / 100;
+      const cleanNote = note?.trim() || undefined;
+      setCashOuts((prev) =>
+        prev.map((c) => {
+          if (c.id !== id || c.voidedAt) return c;
+          const step = {
+            type: 'edited' as const,
+            at,
+            by: currentUser,
+            amount: cents,
+            reason,
+            ...(cleanNote ? { note: cleanNote } : {}),
+            why: why.trim(),
+          };
+          const { note: _old, ...rest } = c;
+          return { ...rest, amount: cents, reason, ...(cleanNote ? { note: cleanNote } : {}), events: cashOutEvents(c).concat([step]) };
+        }),
       );
     },
     [currentUser],
@@ -618,8 +651,20 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
   // A mistake is voided, never deleted: the entry stays with who voided it and when.
   const voidCashOut = useCallback(
     (id: string) => {
+      const at = Date.now();
       setCashOuts((prev) =>
-        prev.map((c) => (c.id === id && !c.voidedAt ? { ...c, voidedAt: Date.now(), voidedBy: currentUser } : c)),
+        prev.map((c) =>
+          c.id === id && !c.voidedAt
+            ? {
+                ...c,
+                voidedAt: at,
+                voidedBy: currentUser,
+                events: cashOutEvents(c).concat([
+                  { type: 'voided', at, by: currentUser, amount: c.amount, reason: c.reason, ...(c.note ? { note: c.note } : {}) },
+                ]),
+              }
+            : c,
+        ),
       );
     },
     [currentUser],
@@ -812,7 +857,10 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
 
   const saveProduct = useCallback((product: Product) => {
     setProducts((prev) =>
-      prev.some((p) => p.id === product.id)
+      // A barcode belongs to one product; the form blocks this, and this keeps any other path honest.
+      product.barcode && prev.some((p) => p.barcode === product.barcode && p.id !== product.id)
+        ? prev
+        : prev.some((p) => p.id === product.id)
         ? prev.map((p) => (p.id === product.id ? product : p))
         : prev.concat([product]),
     );
@@ -935,6 +983,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       recordUtangPayment,
       cashOuts,
       recordCashOut,
+      editCashOut,
       voidCashOut,
       saveProduct,
       findByBarcode,
@@ -1033,6 +1082,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       recordUtangPayment,
       cashOuts,
       recordCashOut,
+      editCashOut,
       voidCashOut,
       saveProduct,
       findByBarcode,

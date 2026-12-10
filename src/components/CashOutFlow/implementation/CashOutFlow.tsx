@@ -2,17 +2,17 @@ import React from 'react';
 
 import { CashOutSheet } from '../../EndOfDay/CashOutSheet/implementation/CashOutSheet';
 import { PinSheet } from '../../PinSheet/implementation/PinSheet';
-import { useCashOutFlowHandler } from './useCashOutFlowHandler';
+import { CashOutMode, useCashOutFlowHandler } from './useCashOutFlowHandler';
 
-type Props = { onClose: () => void };
+type Props = { mode: CashOutMode; onClose: () => void };
 
-/** Owner PIN, then the cash-out form. Render it only while a cash out is being recorded. */
-export function CashOutFlow({ onClose }: Props) {
-  const { pinDone, onPinSuccess, save, available } = useCashOutFlowHandler({ onClose });
+/** Owner PIN, then the form (a void needs only the PIN). Render it only while an action is under way. */
+export function CashOutFlow({ mode, onClose }: Props) {
+  const { purpose, pinDone, onPinSuccess, save, available, initial } = useCashOutFlowHandler({ mode, onClose });
 
   return pinDone ? (
-    <CashOutSheet available={available} onCancel={onClose} onSave={save} />
+    <CashOutSheet available={available} initial={initial} onCancel={onClose} onSave={save} />
   ) : (
-    <PinSheet purpose="cashout" onCancel={onClose} onSuccess={onPinSuccess} />
+    <PinSheet purpose={purpose} onCancel={onClose} onSuccess={onPinSuccess} />
   );
 }

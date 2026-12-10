@@ -10,6 +10,8 @@ const WHY: Record<Exclude<PinPurpose, null>, string> = {
   refund: 'Refunds are owner-only. Enter the PIN to continue.',
   settle: 'Recording an utang payment is owner-only. Enter the PIN to continue.',
   cashout: 'Taking cash out of the drawer is owner-only. Enter the PIN to continue.',
+  'cashout-edit': 'Editing a cash out is owner-only and is kept in the audit trail. Enter the PIN to continue.',
+  'cashout-void': 'Voiding a cash out is owner-only and is kept in the audit trail. Enter the PIN to continue.',
   oversell: 'This sale takes more than the shelf count shows. The owner has to allow it.',
 };
 

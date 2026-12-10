@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { startedAsRecovery, supabase } from './lib/supabase'
+import CashOuts from './pages/CashOuts'
 import Login from './pages/Login'
 import Overview from './pages/Overview'
 import ResetPassword from './pages/ResetPassword'
@@ -26,6 +27,16 @@ function SalesIcon() {
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...icon}>
       <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
       <path d="M9 8h6M9 12h6" />
+    </svg>
+  )
+}
+
+function CashOutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" {...icon}>
+      <rect x="3" y="6" width="18" height="12" rx="2" />
+      <circle cx="12" cy="12" r="2.5" />
+      <path d="M7 9.5v5M17 9.5v5" />
     </svg>
   )
 }
@@ -55,6 +66,9 @@ function Shell() {
         <NavLink to="/sales" data-tip="Sales" aria-label="Sales">
           <SalesIcon />
         </NavLink>
+        <NavLink to="/cash-out" data-tip="Cash out" aria-label="Cash out">
+          <CashOutIcon />
+        </NavLink>
         <button type="button" data-tip="Sign out" aria-label="Sign out" onClick={signOut}>
           <SignOutIcon />
         </button>
@@ -68,6 +82,7 @@ function Shell() {
           <nav className="tabs" aria-label="Sections">
             <NavLink to="/" end>Overview</NavLink>
             <NavLink to="/sales">Sales</NavLink>
+            <NavLink to="/cash-out">Cash out</NavLink>
           </nav>
           <button type="button" className="signout" onClick={signOut}>Sign out</button>
         </header>
@@ -77,6 +92,7 @@ function Shell() {
             <Route path="/" element={<Overview />} />
             <Route path="/sales" element={<SalesList />} />
             <Route path="/sales/:id" element={<SaleDetail />} />
+            <Route path="/cash-out" element={<CashOuts />} />
             <Route path="*" element={<p>Page not found.</p>} />
           </Routes>
         </main>

@@ -41,8 +41,10 @@ export function ScanCart() {
     closedNote,
     canCashOut,
     askCashOut,
-    cashOutOpen,
+    cashOutFlow,
     closeCashOut,
+    cashOutChip,
+    openCashOuts,
   } = useScanCartHandler();
 
   return (
@@ -60,6 +62,11 @@ export function ScanCart() {
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled">
         {closedNote ? <Text style={styles.closed}>{closedNote}</Text> : null}
+        {cashOutChip ? (
+          <Pressable onPress={openCashOuts} accessibilityRole="button" accessibilityLabel="Open Cash out history" style={styles.outChip}>
+            <Text style={styles.outChipText}>{cashOutChip} ›</Text>
+          </Pressable>
+        ) : null}
 
         {/* Search sits above the cart so it stays reachable however long the cart gets. */}
         <View style={styles.searchWrap}>
@@ -110,7 +117,7 @@ export function ScanCart() {
       <Toast bottom={82} />
       <GlobalToast />
       <ChargeBar />
-      {cashOutOpen ? <CashOutFlow onClose={closeCashOut} /> : null}
+      {cashOutFlow ? <CashOutFlow mode={cashOutFlow} onClose={closeCashOut} /> : null}
 
       <UnknownCodeSheet
         code={unknownCode}
@@ -144,6 +151,18 @@ const styles = StyleSheet.create({
     color: color.textFaint,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  outChip: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    marginHorizontal: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.accentLine,
+    backgroundColor: color.surfaceSunken,
+  },
+  outChipText: { fontFamily: font.medium, fontSize: 11.5, color: color.accentPale },
   cashOut: { fontFamily: font.medium, fontSize: 11.5, color: color.accentPale },
   hold: { fontFamily: font.medium, fontSize: 11.5, color: color.accentSoft },
   clear: { fontFamily: font.medium, fontSize: 11.5, color: color.textDim },

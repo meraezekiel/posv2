@@ -1,14 +1,16 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
+import { describeCashOut } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { VARIANCE_REASONS, VarianceReason } from '@/domain/dayclose';
 import { drawerCash } from '@/domain/drawer';
 import { clockLabel, daysAgo, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
-import { useUiStore } from '@/store/ui-store';
 import { useDrawer } from '@/store/use-drawer';
 import { color } from '@/theme/tokens';
+
+import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
 
 export function useEndOfDayHandler() {
   const router = useRouter();
@@ -23,14 +25,11 @@ export function useEndOfDayHandler() {
     setEodActual,
     todayClose,
     closeDay,
-    voidCashOut,
     showGlobalToast,
   } = usePosStore();
-  const { askConfirm } = useUiStore();
   // Cash, utang payments and cash outs for today, shared with the Cash out button.
   const { todaysSales, utangToday, cashToday, outToday, outLog } = useDrawer();
 
-  const [cashOutOpen, setCashOutOpen] = useState(false);
   const [reason, setReason] = useState<VarianceReason | null>(null);
   const [varianceNote, setVarianceNote] = useState('');
 
@@ -93,43 +92,9 @@ export function useEndOfDayHandler() {
     varianceNote,
   ]);
 
-  const askCashOut = useCallback(() => {
-    if (closed) {
-      showGlobalToast('Today is closed — nothing more can be taken out');
-      return;
-    }
-    if (!isOwner) {
-      showGlobalToast('Cashiers can’t do this — ask the owner');
-      return;
-    }
-    setCashOutOpen(true);
-  }, [closed, isOwner, showGlobalToast]);
-
-  const askVoid = useCallback(
-    (id: string) => {
-      if (closed || !isOwner) return;
-      askConfirm({
-        title: 'Void this cash out?',
-        body: 'It stays on the list, marked voided, and the expected cash goes back up.',
-        label: 'Void it',
-        action: () => {
-          voidCashOut(id);
-          showGlobalToast('Cash out voided');
-        },
-      });
-    },
-    [askConfirm, closed, isOwner, showGlobalToast, voidCashOut],
-  );
-
-  const cashOutRows = outLog.map((c) => ({
-    id: c.id,
-    amount: `−${money(c.amount)}`,
-    title: c.reason,
-    meta: `${clockLabel(c.at)} · by ${c.by}${c.note ? ` · ${c.note}` : ''}`,
-    voided: !!c.voidedAt,
-    voidedNote: c.voidedAt ? `Voided ${clockLabel(c.voidedAt)} by ${c.voidedBy ?? 'owner'}` : '',
-    canVoid: !c.voidedAt && !closed && isOwner,
-  }));
+  // Recording, editing and voiding all go through the owner PIN and the audit trail.
+  const actions = useCashOutActions();
+  const cashOutRows = outLog.map((c) => ({ ...describeCashOut(c), canAct: actions.canAct(c), entry: c }));
 
   const afterCloseCash = drawerCash(afterClose, saleAmount);
 
@@ -185,9 +150,10 @@ export function useEndOfDayHandler() {
     openHistory: useCallback(() => router.push('/reports/days'), [router]),
 
     cashOutRows,
-    askCashOut,
-    askVoid,
-    cashOutOpen,
-    closeCashOut: useCallback(() => setCashOutOpen(false), []),
+    askCashOut: actions.startNew,
+    editCashOut: actions.edit,
+    askVoid: actions.askVoid,
+    cashOutFlow: actions.flow,
+    closeCashOut: actions.close,
   };
 }

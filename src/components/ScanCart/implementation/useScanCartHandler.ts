@@ -2,10 +2,13 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { LayoutChangeEvent } from 'react-native';
 
+import { money } from '@/domain/catalog';
 import { clockLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
+import { useDrawer } from '@/store/use-drawer';
 
+import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
 import { useScanSessionHandler } from './handler/useScanSessionHandler';
 
 /** Share of the Sell area the viewfinder takes, per the design brief (35–45%). */
@@ -14,8 +17,9 @@ const CAMERA_RATIO = 0.42;
 export function useScanCartHandler() {
   const router = useRouter();
   const { cart, count, clearCart, holdCart, showGlobalToast, todayClose, role } = usePosStore();
+  const { outToday } = useDrawer();
+  const cashOut = useCashOutActions();
   const { askConfirm } = useUiStore();
-  const [cashOutOpen, setCashOutOpen] = useState(false);
   const [cameraVisible, setCameraVisible] = useState(true);
   const [areaHeight, setAreaHeight] = useState(0);
   const [openLineId, setOpenLineId] = useState<string | null>(null);
@@ -61,15 +65,12 @@ export function useScanCartHandler() {
     }, [holdCart, showGlobalToast]),
     /** Owner only: a cashier never sees the button. */
     canCashOut: role === 'owner',
-    askCashOut: useCallback(() => {
-      if (todayClose) {
-        showGlobalToast('Today is closed — nothing more can be taken out');
-        return;
-      }
-      setCashOutOpen(true);
-    }, [showGlobalToast, todayClose]),
-    cashOutOpen,
-    closeCashOut: useCallback(() => setCashOutOpen(false), []),
+    askCashOut: cashOut.startNew,
+    cashOutFlow: cashOut.flow,
+    closeCashOut: cashOut.close,
+    /** Shown to everyone, cashiers included, the moment a cash out is recorded. */
+    cashOutChip: outToday > 0 ? `Cash out today · ${money(outToday)}` : '',
+    openCashOuts: useCallback(() => router.push('/reports/cash-outs'), [router]),
     unknownCode,
     addUnknownAsNew,
     dismissUnknown,

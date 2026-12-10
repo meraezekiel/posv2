@@ -1,13 +1,15 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { useCashOutHistoryHandler } from './useCashOutHistoryHandler';
 
 /** Every cash out the owner has recorded, by day, with the reason and who took it. */
 export function CashOutHistory() {
-  const { back, days, empty, summary } = useCashOutHistoryHandler();
+  const { back, days, empty, summary, toggleTrail, edit, askVoid, flow, closeFlow } = useCashOutHistoryHandler();
 
   return (
     <View style={styles.screen}>
@@ -37,9 +39,26 @@ export function CashOutHistory() {
                     <View style={styles.rowText}>
                       <Text style={[styles.rowTitle, e.voided && styles.struck]}>{e.title}</Text>
                       <Text style={styles.meta}>{e.meta}</Text>
+                      {e.edited ? <Text style={styles.edited}>Edited · {e.originalNote}</Text> : null}
                       {e.voided ? <Text style={styles.voided}>{e.voidedNote}</Text> : null}
+                      <Pressable onPress={() => toggleTrail(e.id)} accessibilityRole="button" accessibilityLabel={`${e.trailOpen ? 'Hide' : 'Show'} audit trail for ${e.amount}`}>
+                        <Text style={styles.trailLink}>{e.trailOpen ? 'Hide audit trail' : 'Audit trail ›'}</Text>
+                      </Pressable>
+                      {e.trailOpen ? e.trail.map((line, i) => <Text key={i} style={styles.trail}>{line}</Text>) : null}
                     </View>
-                    <Text style={[styles.amount, e.voided && styles.struck]}>{e.amount}</Text>
+                    <View style={styles.right}>
+                      <Text style={[styles.amount, e.voided && styles.struck]}>{e.amount}</Text>
+                      {e.canAct ? (
+                        <View style={styles.actions}>
+                          <Pressable onPress={() => edit(e.entry)} accessibilityRole="button" accessibilityLabel={`Edit cash out ${e.amount}`}>
+                            <Text style={styles.action}>Edit</Text>
+                          </Pressable>
+                          <Pressable onPress={() => askVoid(e.entry)} accessibilityRole="button" accessibilityLabel={`Void cash out ${e.amount}`}>
+                            <Text style={styles.action}>Void</Text>
+                          </Pressable>
+                        </View>
+                      ) : null}
+                    </View>
                   </View>
                 ))}
               </View>
@@ -47,6 +66,8 @@ export function CashOutHistory() {
           </>
         )}
       </ScrollView>
+      {flow ? <CashOutFlow mode={flow} onClose={closeFlow} /> : null}
+      <GlobalToast />
     </View>
   );
 }
@@ -98,6 +119,12 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },
   meta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 2 },
   voided: { fontFamily: font.medium, fontSize: 11.5, color: color.textDim, marginTop: 2 },
+  right: { alignItems: 'flex-end', gap: 6 },
+  actions: { flexDirection: 'row', gap: 14 },
+  action: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, paddingVertical: 6 },
+  edited: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.accentPale, marginTop: 2 },
+  trailLink: { fontFamily: font.medium, fontSize: 11.5, color: color.accentSoft, paddingVertical: 6 },
+  trail: { fontFamily: font.regular, fontSize: 11, lineHeight: 17, color: color.textDim, paddingLeft: 8, marginBottom: 2 },
   amount: { fontFamily: font.medium, fontSize: 13, color: color.text, ...tabularNums },
   struck: { textDecorationLine: 'line-through', color: color.textFaint },
 });

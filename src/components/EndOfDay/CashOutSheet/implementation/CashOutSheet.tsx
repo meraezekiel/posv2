@@ -8,13 +8,15 @@ import { useCashOutSheetHandler } from './useCashOutSheetHandler';
 
 type Props = {
   available: number;
+  /** Set when editing an existing cash out: the form starts from these values. */
+  initial?: { amount: number; reason: CashOutReason; note?: string };
   onCancel: () => void;
-  onSave: (amount: number, reason: CashOutReason, note: string) => void;
+  onSave: (amount: number, reason: CashOutReason, note: string, why: string) => void;
 };
 
 /** Records cash the owner takes out of the drawer: how much, why, and an optional note. */
-export function CashOutSheet({ available, onCancel, onSave }: Props) {
-  const h = useCashOutSheetHandler({ available, onSave });
+export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
+  const h = useCashOutSheetHandler({ available, initial, onSave });
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onCancel}>
@@ -24,8 +26,12 @@ export function CashOutSheet({ available, onCancel, onSave }: Props) {
           <View style={styles.grabber} />
           {/* Scrolls, so the buttons stay reachable on a short screen or with the keyboard open. */}
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
-            <Text style={styles.title}>Cash out</Text>
-            <Text style={styles.sub}>Cash taken out of the drawer. It is recorded and lowers the expected count.</Text>
+            <Text style={styles.title}>{h.editing ? 'Edit cash out' : 'Cash out'}</Text>
+            <Text style={styles.sub}>
+              {h.editing
+                ? 'The original entry is kept. Everyone can see what it was and what it was changed to.'
+                : 'Cash taken out of the drawer. It is recorded and lowers the expected count.'}
+            </Text>
 
             <Text style={styles.label}>Amount</Text>
             <TextInput
@@ -65,13 +71,28 @@ export function CashOutSheet({ available, onCancel, onSave }: Props) {
               style={styles.input}
             />
 
+            {h.editing ? (
+              <>
+                <Text style={[styles.label, styles.spaced]}>Why are you changing it? (required)</Text>
+                <TextInput
+                  value={h.why}
+                  onChangeText={h.setWhy}
+                  placeholder="e.g. typed 500 instead of 50"
+                  placeholderTextColor={color.textFaint}
+                  accessibilityLabel="Why it was changed"
+                  style={styles.input}
+                />
+                {h.unchanged ? <Text style={styles.warn}>Nothing has been changed yet.</Text> : null}
+              </>
+            ) : null}
+
             <Pressable
               onPress={h.save}
               disabled={!h.canSave}
               accessibilityRole="button"
               accessibilityState={{ disabled: !h.canSave }}
               style={[styles.primary, !h.canSave && styles.off]}>
-              <Text style={styles.primaryText}>Record cash out</Text>
+              <Text style={styles.primaryText}>{h.editing ? 'Save change' : 'Record cash out'}</Text>
             </Pressable>
             <Pressable onPress={onCancel} accessibilityRole="button" style={styles.secondary}>
               <Text style={styles.secondaryText}>Cancel</Text>
