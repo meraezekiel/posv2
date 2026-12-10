@@ -1,12 +1,15 @@
 import React from 'react';
-import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useBusyOverlayHandler } from './useBusyOverlayHandler';
 
 /** Spinner shown while pairing, printing, backing up or restoring. */
 export function BusyOverlay() {
+  const color = useColors();
+  const styles = useStyles();
   const { label } = useBusyOverlayHandler();
 
   return (
@@ -21,7 +24,7 @@ export function BusyOverlay() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -40,4 +43,4 @@ const styles = StyleSheet.create({
     borderColor: color.accentLine,
   },
   text: { fontFamily: font.medium, fontSize: 12.5, color: color.textBright },
-});
+}));

@@ -1,8 +1,8 @@
 import React from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 import { useSyncButtonHandler, type SyncState } from './useSyncButtonHandler';
 
@@ -10,6 +10,7 @@ const CLOUD = 'M7 18a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17 9.2 4.4 4.4 0 0 1 17.4 1
 
 /** One tap target that shows whether the phone is up to date, and sends now when pressed. */
 export function SyncButton({ state, onPress }: { state: SyncState; onPress: () => void }) {
+  const styles = useStyles();
   const { tint, label, busy, rotation } = useSyncButtonHandler(state);
 
   return (
@@ -42,7 +43,7 @@ export function SyncButton({ state, onPress }: { state: SyncState; onPress: () =
 
 const LINE = { strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   button: {
     width: 44,
     height: 44,
@@ -54,4 +55,4 @@ const styles = StyleSheet.create({
     borderColor: color.accentLine,
   },
   pressed: { opacity: 0.7 },
-});
+}));

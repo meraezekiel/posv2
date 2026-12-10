@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { GlobalToast } from '../../GlobalToast/implementation/GlobalToast';
@@ -9,6 +10,8 @@ import { useEndOfDayHandler } from './useEndOfDayHandler';
 
 /** Cash count: starting float against today's cash sales, then close the day. */
 export function EndOfDay() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     back,
     closed,
@@ -202,7 +205,7 @@ export function EndOfDay() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -343,4 +346,4 @@ const styles = StyleSheet.create({
   closeOff: { borderColor: color.line, opacity: 0.7 },
   closeText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   closeTextOff: { color: color.lineStrong },
-});
+}));

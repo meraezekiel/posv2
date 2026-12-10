@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Login } from '@/components/Login/implementation/Login';
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 export default function LoginScreen() {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <Login />
@@ -13,4 +13,4 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: color.bg } });
+const useStyles = makeStyles((color) => ({ safe: { flex: 1, backgroundColor: color.bg } }));

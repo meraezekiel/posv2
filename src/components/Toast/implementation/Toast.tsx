@@ -1,7 +1,8 @@
 import React from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useToastHandler } from './useToastHandler';
 
@@ -12,6 +13,7 @@ type ToastProps = {
 
 /** Scan-confirmation toast: a check chip plus one line of text. */
 export function Toast({ bottom = 82 }: ToastProps) {
+  const styles = useStyles();
   const { message, style } = useToastHandler();
   if (!message) return null;
 
@@ -29,7 +31,7 @@ export function Toast({ bottom = 82 }: ToastProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   wrap: { position: 'absolute', left: 12, right: 12, zIndex: 6 },
   card: {
     flexDirection: 'row',
@@ -53,4 +55,4 @@ const styles = StyleSheet.create({
   },
   checkMark: { color: color.bg, fontFamily: font.semibold, fontSize: 12 },
   text: { flex: 1, color: color.textBright, fontFamily: font.medium, fontSize: 12.5 },
-});
+}));

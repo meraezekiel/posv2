@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useReceiptHandler } from './useReceiptHandler';
 
 /** Sale complete: totals, then print / share / no-receipt. */
 export function Receipt() {
+  const styles = useStyles();
   const { saleNo, saleMethod, totalLabel, changeLabel, printReceipt, shareReceipt, newSale, toast } =
     useReceiptHandler();
 
@@ -54,7 +56,7 @@ export function Receipt() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   content: { paddingTop: 22, paddingHorizontal: 16, paddingBottom: 16 },
   hero: { alignItems: 'center', marginBottom: 18 },
@@ -108,7 +110,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 14, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 14, color: color.textMuted },
   tertiary: {
     height: 48,
     borderRadius: radius.md,
@@ -129,4 +131,4 @@ const styles = StyleSheet.create({
     borderColor: color.accentLine,
   },
   toastText: { fontFamily: font.medium, fontSize: 12.5, lineHeight: 18, color: color.textBright },
-});
+}));

@@ -1,8 +1,9 @@
 import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import type { CashOutReason } from '@/domain/cashout';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useCashOutSheetHandler } from './useCashOutSheetHandler';
 
@@ -16,6 +17,8 @@ type Props = {
 
 /** Records cash the owner takes out of the drawer: how much, why, and an optional note. */
 export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
+  const color = useColors();
+  const styles = useStyles();
   const h = useCashOutSheetHandler({ available, initial, onSave });
 
   return (
@@ -121,7 +124,7 @@ export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.7)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
@@ -185,6 +188,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13, color: color.textMuted },
   off: { opacity: 0.5 },
-});
+}));

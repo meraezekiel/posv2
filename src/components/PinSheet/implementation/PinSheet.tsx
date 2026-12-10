@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { usePinSheetHandler } from './usePinSheetHandler';
 
@@ -15,6 +16,7 @@ type PinSheetProps = {
 
 /** Owner-PIN gate for voids, refunds, settling utang and overselling. Five wrong tries locks it for 30s. */
 export function PinSheet({ purpose, onCancel, onSuccess }: PinSheetProps) {
+  const styles = useStyles();
   const { why, dots, error, keys, forgot } = usePinSheetHandler({ purpose, onSuccess });
 
   return (
@@ -63,7 +65,7 @@ export function PinSheet({ purpose, onCancel, onSuccess }: PinSheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.8)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
@@ -125,7 +127,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cancelText: { fontFamily: font.medium, fontSize: 13, color: '#cfd3e5' },
+  cancelText: { fontFamily: font.medium, fontSize: 13, color: color.textMuted },
   forgot: {
     flex: 1,
     minHeight: 46,
@@ -144,4 +146,4 @@ const styles = StyleSheet.create({
     color: color.textFaint,
     marginTop: 10,
   },
-});
+}));

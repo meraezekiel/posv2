@@ -1,8 +1,9 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useImageFieldHandler } from './useImageFieldHandler';
 
@@ -20,6 +21,7 @@ type ImageFieldProps = {
 
 /** Tap to take a photo or pick one from the gallery; long-press-free, one sheet. */
 export function ImageField({ uri, onChange, name, label, size = 62 }: ImageFieldProps) {
+  const styles = useStyles();
   const { open, close, isOpen, takePhoto, pickFromGallery, remove } = useImageFieldHandler({
     onChange,
     name,
@@ -68,7 +70,7 @@ export function ImageField({ uri, onChange, name, label, size = 62 }: ImageField
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   box: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -120,7 +122,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   tertiary: {
     minHeight: 46,
     borderRadius: radius.md,
@@ -130,4 +132,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tertiaryText: { fontFamily: font.medium, fontSize: 13, color: color.textDim },
-});
+}));

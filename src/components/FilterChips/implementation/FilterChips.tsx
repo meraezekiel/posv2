@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { color, font } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font } from '@/theme/tokens';
 
 import { useFilterChipsHandler } from './useFilterChipsHandler';
 
@@ -20,6 +21,7 @@ type FilterChipsProps = {
 
 /** The pill filter row used by Sales, Inventory and Reports. */
 export function FilterChips({ options, selected, onSelect, scrollable = false }: FilterChipsProps) {
+  const styles = useStyles();
   const { chips } = useFilterChipsHandler({ options, selected, onSelect });
 
   const row = chips.map((chip) => (
@@ -46,7 +48,7 @@ export function FilterChips({ options, selected, onSelect, scrollable = false }:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: { flexDirection: 'row', gap: 6, paddingBottom: 2 },
   rowWrap: { flexWrap: 'wrap', rowGap: 7 },
   chip: {
@@ -61,4 +63,4 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: color.accentInk, borderColor: color.accent },
   label: { fontFamily: font.medium, fontSize: 12, color: color.textMuted },
   labelOn: { color: color.textBright },
-});
+}));

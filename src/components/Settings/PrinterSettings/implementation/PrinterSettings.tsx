@@ -1,14 +1,16 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { ToggleSwitch } from '@/components/ToggleSwitch/implementation/ToggleSwitch';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { usePrinterSettingsHandler } from './usePrinterSettingsHandler';
 
 /** Connect a Bluetooth printer through the phone, pick paper width, auto-print, test page. */
 export function PrinterSettings() {
+  const styles = useStyles();
   const {
     status,
     sub,
@@ -64,7 +66,7 @@ export function PrinterSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   card: {
     padding: 12,
     borderRadius: radius.lg,
@@ -114,5 +116,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 2,
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13, color: '#cfd3e5' },
-});
+  secondaryText: { fontFamily: font.medium, fontSize: 13, color: color.textMuted },
+}));

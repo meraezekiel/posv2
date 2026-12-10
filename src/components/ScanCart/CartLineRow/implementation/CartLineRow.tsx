@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { CartLine } from '@/domain/catalog';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useCartLineRowHandler } from './useCartLineRowHandler';
 
@@ -14,6 +15,7 @@ type CartLineRowProps = {
 
 /** One cart line: name, −/qty/+ stepper, unit price line and line total. */
 export function CartLineRow({ line, onOpen }: CartLineRowProps) {
+  const styles = useStyles();
   const { unitLine, total, stockNote, inc, dec } = useCartLineRowHandler(line);
 
   return (
@@ -51,7 +53,7 @@ export function CartLineRow({ line, onOpen }: CartLineRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     gap: 7,
     paddingVertical: 10,
@@ -77,4 +79,4 @@ const styles = StyleSheet.create({
   unitLine: { flex: 1, fontFamily: font.regular, fontSize: 11.5, color: color.textFaint },
   total: { fontFamily: font.medium, fontSize: 14, color: color.text, ...tabularNums },
   stockNote: { fontFamily: font.regular, fontSize: 11.5, color: color.accentPale },
-});
+}));

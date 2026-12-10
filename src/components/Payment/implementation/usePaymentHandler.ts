@@ -5,9 +5,10 @@ import type { PinPurpose } from '@/components/PinSheet/implementation/PinSheet';
 
 import { money } from '@/domain/catalog';
 import { usePosStore } from '@/store/pos-store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export function usePaymentHandler() {
+  const color = useColors();
   const router = useRouter();
   const {
     count,

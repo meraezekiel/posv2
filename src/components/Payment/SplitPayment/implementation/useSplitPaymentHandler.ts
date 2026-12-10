@@ -2,9 +2,10 @@ import { useCallback } from 'react';
 
 import { money } from '@/domain/catalog';
 import { usePosStore } from '@/store/pos-store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export function useSplitPaymentHandler() {
+  const color = useColors();
   const { total, splitCash, splitWallet, setSplitCash, setSplitWallet } = usePosStore();
 
   const paid = (Number(splitCash) || 0) + (Number(splitWallet) || 0);

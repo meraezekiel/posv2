@@ -1,14 +1,16 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { useCashOutHistoryHandler } from './useCashOutHistoryHandler';
 
 /** Every cash out the owner has recorded, by day, with the reason and who took it. */
 export function CashOutHistory() {
+  const styles = useStyles();
   const { back, days, empty, summary, syncNote, toggleTrail, edit, askVoid, flow, closeFlow } = useCashOutHistoryHandler();
 
   return (
@@ -73,7 +75,7 @@ export function CashOutHistory() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -129,4 +131,4 @@ const styles = StyleSheet.create({
   trail: { fontFamily: font.regular, fontSize: 11, lineHeight: 17, color: color.textDim, paddingLeft: 8, marginBottom: 2 },
   amount: { fontFamily: font.medium, fontSize: 13, color: color.text, ...tabularNums },
   struck: { textDecorationLine: 'line-through', color: color.textFaint },
-});
+}));

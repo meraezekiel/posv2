@@ -6,7 +6,7 @@ import { clockLabel, dayLabel, daysAgo, keptQty } from '@/domain/sales';
 import { productHistory } from '@/domain/stock';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 type StockMove = { key: string; delta: string; label: string; when: string; color: string };
 
@@ -14,6 +14,7 @@ type StockMove = { key: string; delta: string; label: string; when: string; colo
 const HISTORY_LINES = 30;
 
 export function useProductDetailHandler() {
+  const color = useColors();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { products, sales, stockMoves, deleteProduct, showGlobalToast, today } = usePosStore();
@@ -52,7 +53,7 @@ export function useProductDetailHandler() {
       })),
       more: Math.max(0, dated.length - HISTORY_LINES),
     };
-  }, [product, sales, stockMoves, today]);
+  }, [color, product, sales, stockMoves, today]);
 
   const remove = useCallback(() => {
     if (!product) return;

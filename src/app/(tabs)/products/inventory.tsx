@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Inventory } from '@/components/Inventory/implementation/Inventory';
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 export default function InventoryScreen() {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <Inventory />
@@ -13,4 +13,4 @@ export default function InventoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: color.bg } });
+const useStyles = makeStyles((color) => ({ safe: { flex: 1, backgroundColor: color.bg } }));

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useToggleSwitchHandler } from './useToggleSwitchHandler';
 
@@ -14,6 +15,7 @@ type ToggleSwitchProps = {
 
 /** Settings row with the pill switch from the mockup. */
 export function ToggleSwitch({ label, sub, value, onToggle }: ToggleSwitchProps) {
+  const styles = useStyles();
   const { trackStyle, knobStyle } = useToggleSwitchHandler(value);
 
   return (
@@ -34,7 +36,7 @@ export function ToggleSwitch({ label, sub, value, onToggle }: ToggleSwitchProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -50,4 +52,4 @@ const styles = StyleSheet.create({
   sub: { fontFamily: font.regular, fontSize: 11, lineHeight: 15, color: color.textFaint, marginTop: 3 },
   track: { width: 40, height: 23, borderRadius: 12, borderWidth: 1 },
   knob: { position: 'absolute', top: 2, width: 17, height: 17, borderRadius: 9 },
-});
+}));

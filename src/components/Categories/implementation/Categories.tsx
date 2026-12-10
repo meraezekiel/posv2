@@ -1,12 +1,15 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useCategoriesHandler } from './useCategoriesHandler';
 
 /** Add, rename and reorder the product categories. */
 export function Categories() {
+  const color = useColors();
+  const styles = useStyles();
   const { back, rows, uncategorized, draft, setDraft, fieldLabel, saveLabel, canSave, save } =
     useCategoriesHandler();
 
@@ -66,7 +69,7 @@ export function Categories() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   renameOn: { backgroundColor: color.accentInk, borderColor: color.accent },
-  renameText: { fontFamily: font.medium, fontSize: 11.5, color: '#cfd3e5' },
+  renameText: { fontFamily: font.medium, fontSize: 11.5, color: color.textMuted },
 
   note: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: 10 },
   fieldLabel: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginTop: 16, marginBottom: 6 },
@@ -151,4 +154,4 @@ const styles = StyleSheet.create({
   saveOff: { borderColor: color.line },
   saveText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
   saveTextOff: { color: color.lineStrong },
-});
+}));

@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { DateRangeSheet } from '../DateRangeSheet/implementation/DateRangeSheet';
 import { useReportsHandler } from './useReportsHandler';
 
 /** Today at a glance, best sellers, payment split, low stock, end-of-day. */
 export function Reports() {
+  const styles = useStyles();
   const {
     ranges,
     range,
@@ -131,7 +133,7 @@ export function Reports() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 1.15,
     textTransform: 'uppercase',
-    color: '#9690c9',
+    color: color.accentSoft,
     marginBottom: 9,
   },
   heroTotal: { fontFamily: font.medium, fontSize: 28, color: color.text, marginBottom: 12, ...tabularNums },
@@ -228,6 +230,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   off: { opacity: 0.5 },
-});
+}));

@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 import type { TabIconName } from '../TabIcon/implementation/TabIcon';
 
@@ -30,6 +30,7 @@ const TABS: TabSpec[] = [
 ];
 
 export function usePosTabBarHandler({ state, navigation }: PosTabBarProps) {
+  const color = useColors();
   const current = state.routes[state.index]?.name;
 
   const press = useCallback(
@@ -48,7 +49,7 @@ export function usePosTabBarHandler({ state, navigation }: PosTabBarProps) {
           onPress: () => press(tab),
         };
       }),
-    [current, press],
+    [color, current, press],
   );
 
   return { tabs };

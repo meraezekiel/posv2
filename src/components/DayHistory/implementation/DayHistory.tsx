@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useDayHistoryHandler } from './useDayHistoryHandler';
 
 /** Every closed day with its cash count, the difference and why. */
 export function DayHistory() {
+  const styles = useStyles();
   const { back, rows, empty, summary } = useDayHistoryHandler();
 
   return (
@@ -58,7 +60,7 @@ export function DayHistory() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -108,4 +110,4 @@ const styles = StyleSheet.create({
   badge: { fontFamily: font.medium, fontSize: 13, ...tabularNums },
   meta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 2 },
   reason: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, marginTop: 4 },
-});
+}));

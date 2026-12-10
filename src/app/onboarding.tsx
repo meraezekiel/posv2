@@ -1,11 +1,12 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Onboarding } from '@/components/Onboarding/implementation/Onboarding';
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 export default function OnboardingScreen() {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
       <KeyboardAvoidingView
@@ -17,7 +18,7 @@ export default function OnboardingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   safe: { flex: 1, backgroundColor: color.bg },
   fill: { flex: 1 },
-});
+}));

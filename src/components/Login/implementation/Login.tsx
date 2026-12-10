@@ -1,13 +1,15 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { PinPad } from '@/components/PinPad/implementation/PinPad';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useLoginHandler } from './useLoginHandler';
 
 /** Who's on the counter — pick a user, then the 4-digit PIN. */
 export function Login() {
+  const styles = useStyles();
   const { users, pinFilled, error, press, forgot } = useLoginHandler();
 
   return (
@@ -45,7 +47,7 @@ export function Login() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg, paddingVertical: 16, paddingHorizontal: 14 },
   title: { fontFamily: font.medium, fontSize: 18, lineHeight: 23, color: color.text, marginBottom: 5 },
   sub: { fontFamily: font.regular, fontSize: 12, lineHeight: 19, color: color.textFaint, marginBottom: 14 },
@@ -90,4 +92,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   forgotText: { fontFamily: font.medium, fontSize: 12.5, color: color.textDim },
-});
+}));

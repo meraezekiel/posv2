@@ -1,13 +1,15 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useProductDetailHandler } from './useProductDetailHandler';
 
 /** One product: price, margin, stock stats and its movement history. */
 export function ProductDetail() {
+  const styles = useStyles();
   const {
     back,
     name,
@@ -93,7 +95,7 @@ export function ProductDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13, color: color.textMuted },
 
   sectionTitle: {
     fontFamily: font.semibold,
@@ -212,4 +214,4 @@ const styles = StyleSheet.create({
   },
   deleteText: { fontFamily: font.medium, fontSize: 13, color: color.textDim },
   footnote: { fontFamily: font.regular, fontSize: 11, lineHeight: 17, color: color.textFaint },
-});
+}));

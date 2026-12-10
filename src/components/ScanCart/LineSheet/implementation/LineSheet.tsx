@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useLineSheetHandler } from './useLineSheetHandler';
 
@@ -12,6 +13,8 @@ type LineSheetProps = {
 
 /** Tap a cart line: override its price, take a quick discount, or drop it. */
 export function LineSheet({ lineId, onClose }: LineSheetProps) {
+  const color = useColors();
+  const styles = useStyles();
   const { line, sub, draft, setDraft, discounts, apply, remove } = useLineSheetHandler({
     lineId,
     onClose,
@@ -60,7 +63,7 @@ export function LineSheet({ lineId, onClose }: LineSheetProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.72)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
@@ -125,7 +128,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  removeText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  removeText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   cancel: {
     minHeight: 44,
     marginTop: 9,
@@ -136,4 +139,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelText: { fontFamily: font.medium, fontSize: 13, color: color.textDim },
-});
+}));

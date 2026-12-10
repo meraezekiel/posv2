@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useKeypadHandler } from './useKeypadHandler';
 
 /** Quick-amount row plus the 3-column number pad from the mockup. */
 export function Keypad() {
+  const styles = useStyles();
   const { quickAmounts, keys } = useKeypadHandler();
 
   return (
@@ -38,7 +40,7 @@ export function Keypad() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   quickRow: { flexDirection: 'row', gap: 7, marginBottom: 10 },
   quickBtn: {
     flex: 1,
@@ -65,4 +67,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   keyText: { fontFamily: font.medium, fontSize: 18, color: color.text },
-});
+}));

@@ -1,12 +1,15 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useSplitPaymentHandler } from './useSplitPaymentHandler';
 
 /** Part cash, part GCash — the remainder has to reach zero. */
 export function SplitPayment() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     cash,
     setCash,
@@ -51,7 +54,7 @@ export function SplitPayment() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   label: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginBottom: 6 },
   input: {
     height: 46,
@@ -82,5 +85,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  restText: { fontFamily: font.medium, fontSize: 12.5, color: '#cfd3e5' },
-});
+  restText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
+}));

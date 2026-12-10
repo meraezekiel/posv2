@@ -1,16 +1,18 @@
 import React from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import type { Product } from '@/domain/catalog';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { InventoryRow } from '../InventoryRow/implementation/InventoryRow';
 import { useInventoryHandler } from './useInventoryHandler';
 
 /** Stock overview: all / low / out, each row with stock-in and adjust. */
 export function Inventory() {
+  const styles = useStyles();
   const { back, summary, filters, filter, setFilter, list } = useInventoryHandler();
 
   return (
@@ -45,7 +47,7 @@ export function Inventory() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -82,4 +84,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: color.textFaint,
   },
-});
+}));

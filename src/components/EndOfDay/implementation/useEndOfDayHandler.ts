@@ -8,11 +8,12 @@ import { drawerCash } from '@/domain/drawer';
 import { clockLabel, daysAgo, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useDrawer } from '@/store/use-drawer';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
 
 export function useEndOfDayHandler() {
+  const color = useColors();
   const router = useRouter();
   const {
     saleAmount,

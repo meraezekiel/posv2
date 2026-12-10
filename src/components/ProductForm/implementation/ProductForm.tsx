@@ -1,14 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { ImageField } from '@/components/ImageField/implementation/ImageField';
 import { UNITS } from '@/domain/catalog';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useProductFormHandler } from './useProductFormHandler';
 
 /** Add or edit a product. Opened from Products, or from an unknown barcode. */
 export function ProductForm() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     title,
     cancel,
@@ -170,7 +173,7 @@ export function ProductForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -239,7 +242,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  generateText: { fontFamily: font.medium, fontSize: 12.5, color: '#cfd3e5' },
+  generateText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
 
   units: { flexDirection: 'row', gap: 6 },
   unit: {
@@ -291,4 +294,4 @@ const styles = StyleSheet.create({
   saveOff: { backgroundColor: 'transparent', borderColor: color.line, opacity: 0.7 },
   saveText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   saveTextOff: { color: color.lineStrong },
-});
+}));

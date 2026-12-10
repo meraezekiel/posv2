@@ -1,6 +1,7 @@
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export function useToggleSwitchHandler(value: boolean) {
+  const color = useColors();
   return {
     trackStyle: {
       backgroundColor: value ? color.accentDeep : color.surfaceSunken,

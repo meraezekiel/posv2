@@ -1,13 +1,15 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useMoreHandler } from './useMoreHandler';
 
 /** Settings hub: who's signed in, store, hardware, data and people. */
 export function More() {
+  const styles = useStyles();
   const { initials, userName, userRole, switchUser, groups } = useMoreHandler();
 
   return (
@@ -55,7 +57,7 @@ export function More() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -101,7 +103,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  switchText: { fontFamily: font.medium, fontSize: 12, color: '#cfd3e5' },
+  switchText: { fontFamily: font.medium, fontSize: 12, color: color.textMuted },
 
   group: { marginBottom: 16 },
   groupTitle: {
@@ -124,4 +126,4 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: font.regular, fontSize: 13, color: color.text },
   rowSub: { fontFamily: font.regular, fontSize: 11.5, color: color.textFaint, marginTop: 3 },
   chevron: { fontFamily: font.regular, fontSize: 14, color: color.lineStrong },
-});
+}));

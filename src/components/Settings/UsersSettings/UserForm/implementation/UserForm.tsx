@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { UserFormMode, useUserFormHandler } from './useUserFormHandler';
 
@@ -12,6 +13,8 @@ type UserFormProps = {
 
 /** Inline form under Users and PINs: a new cashier, a cashier's PIN, or the owner's PIN. */
 export function UserForm({ mode, onDone }: UserFormProps) {
+  const color = useColors();
+  const styles = useStyles();
   const {
     title,
     showName,
@@ -102,7 +105,7 @@ export function UserForm({ mode, onDone }: UserFormProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   card: {
     marginTop: 14,
     padding: 12,
@@ -147,4 +150,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
-});
+}));

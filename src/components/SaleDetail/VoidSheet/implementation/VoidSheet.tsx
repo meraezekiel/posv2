@@ -1,8 +1,9 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useVoidSheetHandler } from './useVoidSheetHandler';
 
@@ -16,6 +17,7 @@ type VoidSheetProps = {
 
 /** Confirmation sheet for a void: reason first, then the irreversible button. */
 export function VoidSheet({ visible, saleNo, saleTotal, onCancel, onConfirm }: VoidSheetProps) {
+  const styles = useStyles();
   const { reasons, reason, setReason, canVoid, confirm, label } = useVoidSheetHandler({
     visible,
     onConfirm,
@@ -55,7 +57,7 @@ export function VoidSheet({ visible, saleNo, saleTotal, onCancel, onConfirm }: V
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.75)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
@@ -100,5 +102,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  keepText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
-});
+  keepText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
+}));

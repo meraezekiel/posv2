@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { Toast } from '@/components/Toast/implementation/Toast';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { CameraPane } from '../CameraPane/implementation/CameraPane';
@@ -20,6 +21,7 @@ import { useScanCartHandler } from './useScanCartHandler';
  * cart below, sticky total and Charge button at the bottom.
  */
 export function ScanCart() {
+  const styles = useStyles();
   const {
     cart,
     cartEmpty,
@@ -129,7 +131,7 @@ export function ScanCart() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   list: { flex: 1, minHeight: 0 },
   listContent: { paddingBottom: 4 },
@@ -218,4 +220,4 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   fabText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
-});
+}));
