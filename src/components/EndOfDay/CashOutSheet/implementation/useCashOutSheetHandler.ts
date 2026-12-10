@@ -15,7 +15,8 @@ export function useCashOutSheetHandler({ available, onSave }: Args) {
   const [reason, setReason] = useState<CashOutReason>('Supplies');
   const [note, setNote] = useState('');
 
-  const value = Number(amount);
+  // Whole centavos only, so a typed 12.345 can't leave a fraction in the totals.
+  const value = Math.round(Number(amount) * 100) / 100;
   const problem = amount ? cashOutProblem(value) : null;
   const canSave = !!amount && !cashOutProblem(value);
 
