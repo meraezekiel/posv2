@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { supabase } from './lib/supabase'
+import { startedAsRecovery, supabase } from './lib/supabase'
 import Login from './pages/Login'
 import Overview from './pages/Overview'
+import ResetPassword from './pages/ResetPassword'
 import SaleDetail from './pages/SaleDetail'
 import SalesList from './pages/SalesList'
 
@@ -87,6 +88,8 @@ function Shell() {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [ready, setReady] = useState(false)
+  // Opened from a reset email: choose a new password before showing anything else.
+  const [recovering, setRecovering] = useState(startedAsRecovery)
 
   useEffect(() => {
     if (!supabase) return
@@ -95,13 +98,17 @@ export default function App() {
       .then(({ data }) => setSession(data.session))
       .catch(() => setSession(null))
       .finally(() => setReady(true))
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
     return () => data.subscription.unsubscribe()
   }, [])
 
   if (!supabase) return <p className="notice">The dashboard isn't configured yet.</p>
   if (!ready) return null
   if (!session) return <Login />
+  if (recovering) return <ResetPassword onDone={() => setRecovering(false)} />
   return (
     <BrowserRouter>
       <Shell />

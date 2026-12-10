@@ -32,6 +32,8 @@ type CloudSync = {
   pending: RemoteSummary | null;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (email: string, password: string) => Promise<string | null>;
+  /** Emails a reset link that opens `redirectTo` (the web dashboard). Null when it was sent. */
+  resetPassword: (email: string, redirectTo: string) => Promise<string | null>;
   confirmReplace: () => void;
   signOut: () => Promise<void>;
   syncNow: () => void;
@@ -45,6 +47,8 @@ function readable(error: unknown): string {
   if (/already registered|already been registered/i.test(message)) return 'That email already has an account — sign in instead.';
   if (/password should be at least/i.test(message)) return 'Use a password of at least 6 characters.';
   if (/email not confirmed/i.test(message)) return 'Open the confirmation email first, then sign in.';
+  if (/rate limit|too many/i.test(message)) return 'Too many emails sent just now. Wait a few minutes and try again.';
+  if (/rate limit|too many/i.test(message)) return 'Too many emails sent just now. Wait a few minutes and try again.';
   if (isOffline(error)) return 'No internet connection. Try again when the phone has signal.';
   return message;
 }
@@ -183,6 +187,12 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     return data.session ? null : 'Check your email and open the confirmation link, then sign in here.';
   }, []);
 
+  const resetPassword = useCallback(async (email: string, redirectTo: string) => {
+    if (!supabase) return 'The web dashboard is not set up in this build.';
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+    return e ? readable(e) : null;
+  }, []);
+
   const signOut = useCallback(async () => {
     await clearMemo();
     memo.current = null;
@@ -200,6 +210,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       pending,
       signIn,
       signUp,
+      resetPassword,
       confirmReplace: () => {
         setPending(null);
         setLinked(true);
@@ -208,7 +219,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       signOut,
       syncNow: () => setTick((n) => n + 1),
     }),
-    [error, lastSyncedAt, pending, session, signIn, signOut, signUp, status],
+    [error, lastSyncedAt, pending, resetPassword, session, signIn, signOut, signUp, status],
   );
 
   return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;

@@ -243,6 +243,8 @@ table.top th { font-size: 13px; color: var(--muted); font-weight: 600; }
   color: #fff; font-size: 16px; font-weight: 600; cursor: pointer;
 }
 .login button:disabled { opacity: 0.6; }
+.login .link { min-height: 40px; background: transparent; color: var(--accent); font-size: 15px; font-weight: 500; }
+.login .info { color: var(--ok); margin: 0; }
 .login [role='alert'] { color: var(--down); margin: 0; }
 
 /* ---------- Motion: opt in, so reduced-motion users get the finished page ---------- */

@@ -19,6 +19,7 @@ export function useDashboardSettingsHandler() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [formInfo, setFormInfo] = useState<string | null>(null);
 
   const canSubmit = /\S+@\S+\.\S+/.test(email.trim()) && password.length >= 6 && !busy;
 
@@ -37,6 +38,20 @@ export function useDashboardSettingsHandler() {
     },
     [canSubmit, cloud, email, password, showGlobalToast],
   );
+
+  // A reset email opens the web dashboard, so the link only exists once its address is set.
+  const emailOk = /\S+@\S+\.\S+/.test(email.trim());
+  const canReset = !!DASHBOARD_URL && emailOk && !busy;
+  const forgotPassword = useCallback(async () => {
+    if (!canReset) return;
+    setBusy(true);
+    setFormError(null);
+    setFormInfo(null);
+    const problem = await cloud.resetPassword(email, DASHBOARD_URL);
+    setBusy(false);
+    if (problem) setFormError(problem);
+    else setFormInfo('Check your email for a link to choose a new password.');
+  }, [canReset, cloud, email]);
 
   const pending = cloud.pending;
   const statusLine =
@@ -65,7 +80,11 @@ export function useDashboardSettingsHandler() {
     setPassword,
     busy,
     formError,
+    formInfo,
     canSubmit,
+    showForgot: !!DASHBOARD_URL,
+    canReset,
+    forgotPassword: () => void forgotPassword(),
     signIn: () => void submit('in'),
     signUp: () => void submit('up'),
 
