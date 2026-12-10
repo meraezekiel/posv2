@@ -46,6 +46,8 @@ export async function fetchCashOuts(from: Date, to: Date): Promise<CashOutRow[]>
       .gte('at', from.toISOString())
       .lt('at', to.toISOString())
       .order('at', { ascending: false })
+      // `at` alone isn't unique: without a tie-breaker, pages can repeat or skip rows.
+      .order('id', { ascending: false })
       .range(offset, offset + PAGE - 1)
     if (error) throw error
     const rows = (data ?? []) as CashOutRow[]
@@ -91,24 +93,48 @@ export function timeNote(e: CashOutEvent): string {
   return ''
 }
 
-export type Coverage = { phone: number | null; server: number }
+/**
+ * How many cash outs the phone holds against what is here. With the phone's ids
+ * (third migration) `missing` is exact, whatever else the account holds; before
+ * that only the counts can be compared.
+ */
+export type Coverage = { phone: number | null; server: number; missing: number | null }
 
-/** How many cash outs the phone said it holds against how many are actually here. */
-export async function fetchCoverage(): Promise<Coverage> {
+/** Every cash out id this account holds, a page at a time. */
+async function serverIds(): Promise<Set<string>> {
   if (!supabase) throw new Error("The dashboard isn't configured yet.")
-  const [store, count] = await Promise.all([
-    supabase.from('stores').select('cash_outs_on_phone').maybeSingle(),
-    supabase.from('cash_outs').select('id', { count: 'exact', head: true }),
-  ])
-  if (count.error) throw count.error
-  // Before the second migration there is no such column; then there is nothing to compare.
-  const phone = store.error ? null : ((store.data as { cash_outs_on_phone?: number } | null)?.cash_outs_on_phone ?? null)
-  return { phone, server: count.count ?? 0 }
+  const ids = new Set<string>()
+  for (let offset = 0; ; offset += PAGE) {
+    const { data, error } = await supabase.from('cash_outs').select('id').order('id').range(offset, offset + PAGE - 1)
+    if (error) throw error
+    const rows = (data ?? []) as { id: string }[]
+    rows.forEach((r) => ids.add(r.id))
+    if (rows.length < PAGE) return ids
+  }
 }
 
-/** The warning to show when the phone holds more cash outs than reached the dashboard. */
+export async function fetchCoverage(): Promise<Coverage> {
+  if (!supabase) throw new Error("The dashboard isn't configured yet.")
+  // Older databases lack one or both columns; fall back step by step.
+  let store = await supabase.from('stores').select('cash_outs_on_phone, cash_out_ids_on_phone').maybeSingle()
+  if (store.error) store = await supabase.from('stores').select('cash_outs_on_phone').maybeSingle()
+  const row = store.error ? null : (store.data as { cash_outs_on_phone?: number; cash_out_ids_on_phone?: string[] | null } | null)
+  const phone = row?.cash_outs_on_phone ?? null
+  const phoneIds = row?.cash_out_ids_on_phone ?? null
+
+  if (phoneIds) {
+    const here = await serverIds()
+    return { phone: phoneIds.length, server: here.size, missing: phoneIds.filter((id) => !here.has(id)).length }
+  }
+  const count = await supabase.from('cash_outs').select('id', { count: 'exact', head: true })
+  if (count.error) throw count.error
+  const server = count.count ?? 0
+  return { phone, server, missing: phone == null ? null : Math.max(0, phone - server) }
+}
+
+/** The warning to show when cash outs on the phone haven't reached the dashboard. */
 export function coverageNote(c: Coverage): string {
-  if (c.phone == null || c.phone <= c.server) return ''
-  const missing = c.phone - c.server
-  return `The phone reports ${c.phone} cash outs but only ${c.server} have reached the dashboard. ${missing} ${missing === 1 ? 'is' : 'are'} missing: the phone may be offline, or the server refused ${missing === 1 ? 'it' : 'them'}.`
+  if (!c.missing) return ''
+  const one = c.missing === 1
+  return `${c.missing} of the ${c.phone} cash outs on the phone ${one ? 'hasn’t' : 'haven’t'} reached the dashboard: the phone may be offline, or the server refused ${one ? 'it' : 'them'}.`
 }

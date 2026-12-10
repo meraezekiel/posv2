@@ -5,7 +5,7 @@ import { usePosStore } from '@/store/pos-store';
 
 import { cloudConfigured, supabase } from './client';
 import { cashOutRow, productRow, saleRow } from './rows';
-import { CashOutIssue, SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
+import { CashOutIssue, SyncMemo, cashOutsNotSent, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
 
 /** How long after the last change a sync starts, so a burst of scans sends once. */
 const DEBOUNCE_MS = 3000;
@@ -76,6 +76,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const running = useRef(false);
   const again = useRef(false);
   const lastCashSig = useRef('');
+  /** A cash out changed and hasn't gone out yet: keep the short delay until a sync starts. */
+  const cashPending = useRef(false);
+  /** Cash outs last confirmed online, kept even when the rest of a sync fails. */
+  const cashSent = useRef<Record<string, string> | null>(null);
 
   // Restore the saved session on launch and follow sign-in / sign-out.
   useEffect(() => {
@@ -96,11 +100,16 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       setLinked(false);
       setPending(null);
       setStatus('signed-out');
+      // Nothing is syncing now, so there is no gap to warn about.
+      cashSent.current = null;
+      setCashOutsBehind(0);
+      setCashOutIssue(null);
       return;
     }
     let cancelled = false;
     (async () => {
       memo.current = await loadMemo();
+      cashSent.current = memo.current?.userId === session.user.id ? (memo.current.cashOuts ?? {}) : {};
       if (memo.current?.userId === session.user.id) {
         if (!cancelled) {
           setLinked(true);
@@ -155,10 +164,14 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     try {
       do {
         again.current = false;
-        const result = await pushAll(session.user.id, latest.current, memo.current);
+        cashPending.current = false;
+        const result = await pushAll(session.user.id, latest.current, memo.current, (pushed) => {
+          // Known as soon as cash outs are sent, before products and sales.
+          cashSent.current = pushed.sent;
+          setCashOutsBehind(pushed.behind);
+          setCashOutIssue(pushed.issue);
+        });
         memo.current = result.memo;
-        setCashOutsBehind(result.cashOutsBehind);
-        setCashOutIssue(result.cashOutIssue);
       } while (again.current);
       setLastSyncedAt(Date.now());
       setError(null);
@@ -166,6 +179,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setError(readable(e));
       setStatus(isOffline(e) ? 'offline' : 'error');
+      // Offline or failing: still say how many cash outs are only on this phone.
+      const behind = cashOutsNotSent(latest.current.cashOuts, cashSent.current ?? memo.current?.cashOuts);
+      setCashOutsBehind(behind);
+      if (!behind) setCashOutIssue(null);
     } finally {
       running.current = false;
     }
@@ -176,9 +193,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     if (!hydrated || !session || !linked) return;
     // A new or changed cash out goes out fast; everything else waits out the burst.
     const cashSig = rows.cashOuts.map((c) => c.id + c.status + c.events.length).join();
-    const cashChanged = lastCashSig.current !== cashSig;
+    if (lastCashSig.current !== cashSig) cashPending.current = true;
     lastCashSig.current = cashSig;
-    const timer = setTimeout(() => void run(), cashChanged ? CASH_OUT_DEBOUNCE_MS : DEBOUNCE_MS);
+    // Stays short until a sync actually starts, even if other changes restart the timer.
+    const timer = setTimeout(() => void run(), cashPending.current ? CASH_OUT_DEBOUNCE_MS : DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [hydrated, linked, rows, run, session, tick]);
 
@@ -212,8 +230,11 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await clearMemo();
     memo.current = null;
+    cashSent.current = null;
     setLastSyncedAt(null);
     setError(null);
+    setCashOutsBehind(0);
+    setCashOutIssue(null);
     await supabase?.auth.signOut();
   }, []);
 

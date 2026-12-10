@@ -22,7 +22,7 @@ type FormValues = {
 export function useProductFormHandler() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; barcode?: string; addToCart?: string }>();
-  const { products, categories, saveProduct, addProductToCart, isBarcodeTaken, findByBarcode, showToast } =
+  const { products, categories, saveProduct, addProductToCart, isBarcodeTaken, showToast } =
     usePosStore();
 
   const editing = useMemo(
@@ -59,6 +59,8 @@ export function useProductFormHandler() {
   // Two products can't share a barcode, or a scan would sell the wrong one.
   const barcode = values.barcode.trim();
   const taken = isBarcodeTaken(barcode, editing?.id ?? null);
+  // The other product, never the one being edited, even when older data shares a code.
+  const holder = taken ? products.find((p) => p.barcode === barcode && p.id !== editing?.id) : undefined;
   const canSave = !!values.name.trim() && !!values.price.trim() && !taken;
 
   const save = useCallback(() => {
@@ -100,7 +102,7 @@ export function useProductFormHandler() {
     categories,
     generateBarcode,
     warning: taken
-      ? `That barcode already belongs to ${findByBarcode(barcode)?.name ?? 'another product'}. Each product needs its own: tap Generate for a new one, or type a different one.`
+      ? `That barcode already belongs to ${holder?.name ?? 'another product'}. Each product needs its own: tap Generate for a new one, or type a different one.`
       : null,
     canSave,
     saveLabel: addToCart ? 'Save and add to cart' : editing ? 'Save changes' : 'Save product',

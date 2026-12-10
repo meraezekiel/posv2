@@ -178,23 +178,47 @@ export type SyncInput = {
 
 export type SyncResult = { memo: SyncMemo; cashOutIssue: CashOutIssue; cashOutsBehind: number };
 
-/** One full sync. Throws if a step failed (the next sync retries); otherwise says what to keep and how cash outs fared. */
-export async function pushAll(userId: string, input: SyncInput, memo: SyncMemo | null): Promise<SyncResult> {
+/** How many of these cash outs differ from what was last confirmed online. */
+export function cashOutsNotSent(rows: CashOutRow[], sent: Record<string, string> | null | undefined): number {
+  return rows.filter((row) => sent?.[row.id] !== signature(row)).length;
+}
+
+const MISSING_COLUMN = /cash_outs_on_phone|cash_out_ids_on_phone|PGRST204|schema cache/i;
+
+/**
+ * One full sync. Throws if a step failed (the next sync retries); otherwise says
+ * what to keep and how cash outs fared. Cash outs go first, and `onCashOuts`
+ * hears how they fared straight away, so a products or sales problem can't hold
+ * them back or hide how many are still on the phone only.
+ */
+export async function pushAll(
+  userId: string,
+  input: SyncInput,
+  memo: SyncMemo | null,
+  onCashOuts?: (pushed: CashOutPush) => void,
+): Promise<SyncResult> {
   const db = client();
   const fresh = !memo || memo.userId !== userId;
   const sent = fresh ? { userId, products: {}, sales: {}, cashOuts: {} } : memo;
 
+  const pushed = await pushCashOuts(userId, input.cashOuts, sent.cashOuts ?? {});
+  onCashOuts?.(pushed);
+
   const products = await mirror('products', 'id', userId, input.products, (r) => r.id, sent.products, fresh);
   const sales = await mirror('sales', 'no', userId, input.sales, (r) => r.no, sent.sales, fresh);
 
-  const pushed = await pushCashOuts(userId, input.cashOuts, sent.cashOuts ?? {});
-
   const store = { owner_id: userId, name: input.storeName, vat_enabled: input.vatEnabled, synced_at: new Date().toISOString() };
-  // How many cash outs the phone holds, so the dashboard can compare it with what arrived.
-  let { error } = await db.from('stores').upsert({ ...store, cash_outs_on_phone: input.cashOuts.length }, { onConflict: 'owner_id' });
-  // Until the latest migration has run there is no such column; the rest still syncs.
-  if (error && /cash_outs_on_phone|PGRST204|schema cache/i.test(`${error.code ?? ''} ${error.message}`)) {
-    ({ error } = await db.from('stores').upsert(store, { onConflict: 'owner_id' }));
+  // Which cash outs the phone holds, so the dashboard can check each one arrived.
+  // Older databases lack these columns; then the store row is sent without them.
+  const tries = [
+    { ...store, cash_outs_on_phone: input.cashOuts.length, cash_out_ids_on_phone: input.cashOuts.map((c) => c.id) },
+    { ...store, cash_outs_on_phone: input.cashOuts.length },
+    store,
+  ];
+  let error: { code?: string; message: string } | null = null;
+  for (const row of tries) {
+    ({ error } = await db.from('stores').upsert(row, { onConflict: 'owner_id' }));
+    if (!error || !MISSING_COLUMN.test(`${error.code ?? ''} ${error.message}`)) break;
   }
   if (error) throw error;
 

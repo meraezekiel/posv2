@@ -73,16 +73,21 @@ describe('time check', () => {
 
 describe('coverage', () => {
   it('is quiet when everything arrived, or the phone has not said', () => {
-    expect(coverageNote({ phone: 3, server: 3 })).toBe('')
-    expect(coverageNote({ phone: null, server: 3 })).toBe('')
+    expect(coverageNote({ phone: 3, server: 3, missing: 0 })).toBe('')
+    expect(coverageNote({ phone: null, server: 3, missing: null })).toBe('')
   })
 
   it('is quiet when the server holds more than a phone that was wiped', () => {
-    expect(coverageNote({ phone: 0, server: 5 })).toBe('')
+    expect(coverageNote({ phone: 0, server: 5, missing: 0 })).toBe('')
   })
 
   it('warns when the phone has entries the server never got', () => {
-    expect(coverageNote({ phone: 5, server: 3 })).toMatch(/phone reports 5 cash outs but only 3/)
-    expect(coverageNote({ phone: 4, server: 3 })).toMatch(/1 is missing/)
+    expect(coverageNote({ phone: 5, server: 3, missing: 2 })).toMatch(/2 of the 5 cash outs on the phone haven’t reached/)
+    expect(coverageNote({ phone: 4, server: 3, missing: 1 })).toMatch(/1 of the 4 cash outs on the phone hasn’t reached/)
+  })
+
+  it('warns about this phone’s missing entries even when the account holds more from an older phone', () => {
+    // The count alone (4 on the phone, 12 here) would have hidden this.
+    expect(coverageNote({ phone: 4, server: 12, missing: 2 })).toMatch(/2 of the 4/)
   })
 })
