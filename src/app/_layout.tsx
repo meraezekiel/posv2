@@ -13,6 +13,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CloudSyncProvider } from '@/cloud/cloud-sync';
 import { BusyOverlay } from '@/components/BusyOverlay/implementation/BusyOverlay';
 import { ConfirmDialog } from '@/components/ConfirmDialog/implementation/ConfirmDialog';
+import { WhatsNew } from '@/components/WhatsNew/implementation/WhatsNew';
 import { PosStoreProvider, usePosStore } from '@/store/pos-store';
 import { UiStoreProvider } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
@@ -56,6 +57,7 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
       {/* Overlays live above every screen, including onboarding and login. */}
       <ConfirmDialog />
       <BusyOverlay />
+      <WhatsNew />
     </>
   );
 }
