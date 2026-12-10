@@ -31,11 +31,7 @@ export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
                 <Text style={styles.title}>{h.question}</Text>
                 <Text style={styles.sub}>{h.summary}</Text>
                 <Text style={styles.checkHint}>Read the amount again: one extra zero is the usual mistake.</Text>
-                {h.large ? (
-                  <Text style={styles.warn}>
-                    This is a large amount{h.overNote ? ', and more than the drawer should hold' : ''}. Check it twice before saving: cashiers and the dashboard will see it.
-                  </Text>
-                ) : null}
+                {h.checkWarning ? <Text style={styles.warn}>{h.checkWarning}</Text> : null}
                 <Pressable onPress={h.confirm} accessibilityRole="button" style={styles.primary}>
                   <Text style={styles.primaryText}>{h.confirmLabel}</Text>
                 </Pressable>

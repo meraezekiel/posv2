@@ -70,7 +70,8 @@ export function useScanCartHandler() {
     closeCashOut: cashOut.close,
     /** Shown to everyone, cashiers included, the moment a cash out is recorded. */
     cashOutChip: outToday > 0 ? `Cash out today · ${money(outToday)}` : '',
-    openCashOuts: useCallback(() => router.push('/reports/cash-outs'), [router]),
+    // The Sell stack's own copy, so Back returns here and the Reports tab is left alone.
+    openCashOuts: useCallback(() => router.push('/sell/cash-outs'), [router]),
     unknownCode,
     addUnknownAsNew,
     dismissUnknown,

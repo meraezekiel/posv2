@@ -38,7 +38,19 @@ export function useCashOutSheetHandler({ available, initial, onSave }: Args) {
     canSave && value > available + 0.005
       ? `That is more than the ${money(Math.max(0, available))} the app expects in the drawer. Check the amount.`
       : null;
-  const large = canSave && (value > available + 0.005 || value >= LARGE_AMOUNT);
+  // The read-back step says which check tripped: a big amount, more than the drawer, or both.
+  const large = canSave && value >= LARGE_AMOUNT;
+  const over = !!overNote;
+  const checkWarning =
+    large || over
+      ? `${
+          large && over
+            ? `This is a large amount, and more than the ${money(Math.max(0, available))} the app expects in the drawer.`
+            : large
+              ? 'This is a large amount.'
+              : `This is more than the ${money(Math.max(0, available))} the app expects in the drawer.`
+        } Check it twice before saving: cashiers and the dashboard will see it.`
+      : null;
 
   const review = useCallback(() => {
     if (canSave) setChecking(true);
@@ -70,7 +82,7 @@ export function useCashOutSheetHandler({ available, initial, onSave }: Args) {
     checking,
     back: useCallback(() => setChecking(false), []),
     confirm,
-    large,
+    checkWarning,
     /** What the second step asks, in words: the amount read back, and for an edit the change. */
     question: initial
       ? `Change ${money(initial.amount)} to ${money(value)}?`
