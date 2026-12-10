@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { color, font, radius } from '@/theme/tokens';
 
+import { SyncButton } from '../SyncButton/implementation/SyncButton';
 import { useDashboardSettingsHandler } from './useDashboardSettingsHandler';
 
 /** Connect this phone to the owner's web dashboard, and see whether it's up to date. */
@@ -109,18 +110,13 @@ export function DashboardSettings() {
 
   return (
     <View>
-      <View style={[styles.card, !h.problem && styles.cardOn]}>
-        <Text style={styles.cardTitle}>Connected · {h.accountEmail}</Text>
-        <Text style={styles.cardSub}>{h.statusLine}</Text>
+      <View style={[styles.card, styles.cardRow, !h.problem && styles.cardOn]}>
+        <View style={styles.cardText}>
+          <Text style={styles.cardTitle}>Connected · {h.accountEmail}</Text>
+          <Text style={styles.cardSub}>{h.statusLine}</Text>
+        </View>
+        <SyncButton state={h.syncState} onPress={h.syncNow} />
       </View>
-      <Pressable
-        onPress={h.syncNow}
-        disabled={h.syncing}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: h.syncing }}
-        style={[styles.primary, h.syncing && styles.off]}>
-        <Text style={styles.primaryText}>{h.syncing ? 'Sending…' : 'Send now'}</Text>
-      </Pressable>
       {h.dashboardUrl ? (
         <Pressable onPress={h.openDashboard} accessibilityRole="button" style={styles.secondary}>
           <Text style={styles.secondaryText}>Open the dashboard</Text>
@@ -146,6 +142,8 @@ const styles = StyleSheet.create({
     borderColor: color.line,
     marginBottom: 12,
   },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardText: { flex: 1 },
   cardOn: { borderColor: color.accentLine },
   cardTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },
   cardSub: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 4 },

@@ -92,7 +92,10 @@ export function useDashboardSettingsHandler() {
     statusLine,
     problem: cloud.status === 'error' || cloud.status === 'offline',
     syncNow: cloud.syncNow,
-    syncing: cloud.status === 'syncing',
+    syncState:
+      cloud.status === 'syncing' || cloud.status === 'offline' || cloud.status === 'error'
+        ? cloud.status
+        : ('synced' as const),
 
     pendingLine: pending
       ? `${pending.storeName ? `${pending.storeName} · ` : ''}${plural(pending.products, 'product')} · ${plural(pending.sales, 'sale')}${
