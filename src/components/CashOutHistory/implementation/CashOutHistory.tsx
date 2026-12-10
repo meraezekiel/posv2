@@ -9,7 +9,7 @@ import { useCashOutHistoryHandler } from './useCashOutHistoryHandler';
 
 /** Every cash out the owner has recorded, by day, with the reason and who took it. */
 export function CashOutHistory() {
-  const { back, days, empty, summary, toggleTrail, edit, askVoid, flow, closeFlow } = useCashOutHistoryHandler();
+  const { back, days, empty, summary, syncNote, toggleTrail, edit, askVoid, flow, closeFlow } = useCashOutHistoryHandler();
 
   return (
     <View style={styles.screen}>
@@ -28,6 +28,7 @@ export function CashOutHistory() {
         ) : (
           <>
             <Text style={styles.summary}>{summary}</Text>
+            {syncNote ? <Text style={styles.syncWarn}>{syncNote}</Text> : null}
             {days.map((d) => (
               <View key={d.day} style={styles.day}>
                 <View style={styles.dayTop}>
@@ -119,6 +120,7 @@ const styles = StyleSheet.create({
   rowTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },
   meta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 2 },
   voided: { fontFamily: font.medium, fontSize: 11.5, color: color.textDim, marginTop: 2 },
+  syncWarn: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginBottom: 12 },
   right: { alignItems: 'flex-end', gap: 6 },
   actions: { flexDirection: 'row', gap: 14 },
   action: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, paddingVertical: 6 },

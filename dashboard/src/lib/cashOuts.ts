@@ -9,6 +9,8 @@ export type CashOutEvent = {
   reason: string
   note?: string
   why?: string
+  /** When the server first saw this step. Stamped by the database, not the phone. */
+  received_at?: string
 }
 
 export type CashOutRow = {
@@ -21,6 +23,8 @@ export type CashOutRow = {
   status: 'Recorded' | 'Edited' | 'Voided'
   voided_at: string | null
   voided_by: string | null
+  /** When the server first saw the entry. */
+  received_at: string | null
   events: CashOutEvent[]
 }
 
@@ -38,7 +42,7 @@ export async function fetchCashOuts(from: Date, to: Date): Promise<CashOutRow[]>
   for (let offset = 0; ; offset += PAGE) {
     const { data, error } = await supabase
       .from('cash_outs')
-      .select('id, at, by_name, amount, reason, note, status, voided_at, voided_by, events')
+      .select('*')
       .gte('at', from.toISOString())
       .lt('at', to.toISOString())
       .order('at', { ascending: false })
@@ -63,3 +67,48 @@ export function standingTotal(rows: CashOutRow[]): number {
 
 const STEP = { recorded: 'Recorded', edited: 'Edited', voided: 'Voided' } as const
 export const stepLabel = (e: CashOutEvent) => STEP[e.type]
+
+const MINUTE = 60_000
+
+function span(ms: number): string {
+  const minutes = Math.round(ms / MINUTE)
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return hours >= 48 ? `${Math.round(hours / 24)} days` : rest ? `${hours} h ${rest} min` : `${hours} h`
+}
+
+/**
+ * Compares the time on the phone with when the server received a step. A step can
+ * arrive late because the phone was offline, but a big gap is also what a changed
+ * phone clock looks like, so it is shown rather than hidden. Empty when it is normal.
+ */
+export function timeNote(e: CashOutEvent): string {
+  if (!e.received_at) return ''
+  const gap = new Date(e.received_at).getTime() - new Date(e.at).getTime()
+  if (gap < -2 * MINUTE) return `Phone clock was ${span(-gap)} ahead of the server`
+  if (gap > 60 * MINUTE) return `Reached the server ${span(gap)} after the time on the phone (offline, or the phone's clock was changed)`
+  return ''
+}
+
+export type Coverage = { phone: number | null; server: number }
+
+/** How many cash outs the phone said it holds against how many are actually here. */
+export async function fetchCoverage(): Promise<Coverage> {
+  if (!supabase) throw new Error("The dashboard isn't configured yet.")
+  const [store, count] = await Promise.all([
+    supabase.from('stores').select('cash_outs_on_phone').maybeSingle(),
+    supabase.from('cash_outs').select('id', { count: 'exact', head: true }),
+  ])
+  if (count.error) throw count.error
+  // Before the second migration there is no such column; then there is nothing to compare.
+  const phone = store.error ? null : ((store.data as { cash_outs_on_phone?: number } | null)?.cash_outs_on_phone ?? null)
+  return { phone, server: count.count ?? 0 }
+}
+
+/** The warning to show when the phone holds more cash outs than reached the dashboard. */
+export function coverageNote(c: Coverage): string {
+  if (c.phone == null || c.phone <= c.server) return ''
+  const missing = c.phone - c.server
+  return `The phone reports ${c.phone} cash outs but only ${c.server} have reached the dashboard. ${missing} ${missing === 1 ? 'is' : 'are'} missing: the phone may be offline, or the server refused ${missing === 1 ? 'it' : 'them'}.`
+}

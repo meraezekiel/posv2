@@ -26,6 +26,25 @@ export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
           <View style={styles.grabber} />
           {/* Scrolls, so the buttons stay reachable on a short screen or with the keyboard open. */}
           <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+            {h.checking ? (
+              <>
+                <Text style={styles.title}>{h.question}</Text>
+                <Text style={styles.sub}>{h.summary}</Text>
+                <Text style={styles.checkHint}>Read the amount again: one extra zero is the usual mistake.</Text>
+                {h.large ? (
+                  <Text style={styles.warn}>
+                    This is a large amount{h.overNote ? ', and more than the drawer should hold' : ''}. Check it twice before saving: cashiers and the dashboard will see it.
+                  </Text>
+                ) : null}
+                <Pressable onPress={h.confirm} accessibilityRole="button" style={styles.primary}>
+                  <Text style={styles.primaryText}>{h.confirmLabel}</Text>
+                </Pressable>
+                <Pressable onPress={h.back} accessibilityRole="button" style={styles.secondary}>
+                  <Text style={styles.secondaryText}>Go back and change it</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
             <Text style={styles.title}>{h.editing ? 'Edit cash out' : 'Cash out'}</Text>
             <Text style={styles.sub}>
               {h.editing
@@ -87,7 +106,7 @@ export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
             ) : null}
 
             <Pressable
-              onPress={h.save}
+              onPress={h.review}
               disabled={!h.canSave}
               accessibilityRole="button"
               accessibilityState={{ disabled: !h.canSave }}
@@ -97,6 +116,8 @@ export function CashOutSheet({ available, initial, onCancel, onSave }: Props) {
             <Pressable onPress={onCancel} accessibilityRole="button" style={styles.secondary}>
               <Text style={styles.secondaryText}>Cancel</Text>
             </Pressable>
+              </>
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -133,6 +154,7 @@ const styles = StyleSheet.create({
     fontFamily: font.regular,
     fontSize: 15,
   },
+  checkHint: { fontFamily: font.regular, fontSize: 12, lineHeight: 18, color: color.textDim, marginBottom: 14 },
   warn: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginTop: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {

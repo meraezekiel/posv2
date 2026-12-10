@@ -605,7 +605,18 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       const cents = Math.round(amount * 100) / 100;
       const cleanNote = note?.trim() || undefined;
       setCashOuts((prev) =>
-        prev.concat([
+        // The same entry within three seconds is a double tap, not a second cash out.
+        prev.some(
+          (c) =>
+            !c.voidedAt &&
+            c.by === currentUser &&
+            c.amount === cents &&
+            c.reason === reason &&
+            (c.note ?? '') === (cleanNote ?? '') &&
+            at - c.at < 3000,
+        )
+          ? prev
+          : prev.concat([
           {
             id: `co${at}`,
             at,

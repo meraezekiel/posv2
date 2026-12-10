@@ -25,6 +25,7 @@ export function Reports() {
     utangSub,
     goUtang,
     cashOutToday,
+    cashOutSyncNote,
     goCashOuts,
     eodCta,
     goEod,
@@ -97,6 +98,7 @@ export function Reports() {
           </View>
           <Text style={styles.utangGo}>History ›</Text>
         </Pressable>
+        {cashOutSyncNote ? <Text style={styles.syncWarn}>{cashOutSyncNote}</Text> : null}
 
         <Text style={styles.sectionTitle}>Low stock · {lowCount}</Text>
         {lowList.map((row) => (
@@ -203,6 +205,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceSunken,
   },
   utangValue: { fontFamily: font.medium, fontSize: 18, color: color.text, ...tabularNums },
+  syncWarn: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginTop: 8 },
   utangGo: { fontFamily: font.medium, fontSize: 12.5, color: color.accentPale },
   listValue: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted, ...tabularNums },
   lowValue: { fontFamily: font.medium, fontSize: 12, color: color.accentPale, ...tabularNums },

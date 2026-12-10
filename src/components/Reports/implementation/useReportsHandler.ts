@@ -8,6 +8,8 @@ import { shareTextFile } from '@/domain/output';
 import { dayKey, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useDrawer } from '@/store/use-drawer';
+import { useCloudSync } from '@/cloud/cloud-sync';
+import { cashOutSyncNote } from '@/cloud/cash-out-note';
 
 import { useReportTotalsHandler } from './handler/useReportTotalsHandler';
 
@@ -35,6 +37,7 @@ export function useReportsHandler() {
     today,
   } = usePosStore();
   const { outToday } = useDrawer();
+  const cloud = useCloudSync();
   const [range, setRange] = useState('Today');
   /** The custom range, once one has been picked. */
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
@@ -126,6 +129,7 @@ export function useReportsHandler() {
     goUtang: useCallback(() => router.push('/reports/utang'), [router]),
     /** Cash the owner took out of the drawer today; empty until there is one. */
     cashOutToday: outToday > 0 ? `−${money(outToday)}` : '',
+    cashOutSyncNote: cashOutSyncNote(cloud.cashOutsBehind, cloud.cashOutIssue),
     goCashOuts: useCallback(() => router.push('/reports/cash-outs'), [router]),
     eodCta: dayClosed ? 'Day closed · view summary' : 'End of day · cash count',
     goEod: useCallback(() => router.push('/reports/end-of-day'), [router]),

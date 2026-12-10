@@ -1,8 +1,9 @@
 import RangePicker from '../components/RangePicker'
-import { originalOf, standingTotal, stepLabel } from '../lib/cashOuts'
+import { originalOf, standingTotal, stepLabel, timeNote } from '../lib/cashOuts'
 import { manilaDateTime, peso } from '../lib/format'
 import { rise } from '../lib/rise'
 import { useCashOuts } from '../lib/useCashOuts'
+import { useCoverageNote } from '../lib/useCoverage'
 import { useRange } from '../lib/useRange'
 import { badgeClass, isStruck } from '../lib/status'
 
@@ -10,6 +11,7 @@ import { badgeClass, isStruck } from '../lib/status'
 export default function CashOuts() {
   const range = useRange()
   const data = useCashOuts(range.bounds.from, range.bounds.to)
+  const coverage = useCoverageNote()
 
   let body
   if (data.status === 'error') {
@@ -55,6 +57,7 @@ export default function CashOuts() {
                         <strong>{stepLabel(e)}</strong> {manilaDateTime(e.at)} by {e.by}
                         {e.type !== 'voided' ? ` · ${peso(e.amount)} · ${e.reason}${e.note ? ` · ${e.note}` : ''}` : ''}
                         {e.why ? <em> · Why: {e.why}</em> : null}
+                        {timeNote(e) ? <span className="time-flag"> ⚠ {timeNote(e)}</span> : null}
                       </li>
                     ))}
                   </ol>
@@ -72,6 +75,7 @@ export default function CashOuts() {
       <header className="hero" style={rise(0)}>
         <h1>Cash out</h1>
       </header>
+      {coverage ? <p role="alert" className="notice-error">{coverage}</p> : null}
       <RangePicker range={range} />
       {body}
     </>

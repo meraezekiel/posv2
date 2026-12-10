@@ -5,10 +5,12 @@ import { usePosStore } from '@/store/pos-store';
 
 import { cloudConfigured, supabase } from './client';
 import { cashOutRow, productRow, saleRow } from './rows';
-import { SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
+import { CashOutIssue, SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
 
 /** How long after the last change a sync starts, so a burst of scans sends once. */
 const DEBOUNCE_MS = 3000;
+/** A cash out is audit data, so it leaves the phone quicker. */
+const CASH_OUT_DEBOUNCE_MS = 800;
 /** How often a failed or offline sync tries again. */
 const RETRY_MS = 60000;
 
@@ -28,6 +30,9 @@ type CloudSync = {
   email: string | null;
   lastSyncedAt: number | null;
   error: string | null;
+  /** Cash outs the dashboard hasn't received after the last sync, and why. Never hidden. */
+  cashOutsBehind: number;
+  cashOutIssue: CashOutIssue;
   /** What is already online, while the owner decides whether to replace it. */
   pending: RemoteSummary | null;
   signIn: (email: string, password: string) => Promise<string | null>;
@@ -61,6 +66,8 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<RemoteSummary | null>(null);
+  const [cashOutsBehind, setCashOutsBehind] = useState(0);
+  const [cashOutIssue, setCashOutIssue] = useState<CashOutIssue>(null);
   /** Set once this phone may write to the signed-in account. */
   const [linked, setLinked] = useState(false);
   const [tick, setTick] = useState(0);
@@ -68,6 +75,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const memo = useRef<SyncMemo | null>(null);
   const running = useRef(false);
   const again = useRef(false);
+  const lastCashSig = useRef('');
 
   // Restore the saved session on launch and follow sign-in / sign-out.
   useEffect(() => {
@@ -147,7 +155,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     try {
       do {
         again.current = false;
-        memo.current = await pushAll(session.user.id, latest.current, memo.current);
+        const result = await pushAll(session.user.id, latest.current, memo.current);
+        memo.current = result.memo;
+        setCashOutsBehind(result.cashOutsBehind);
+        setCashOutIssue(result.cashOutIssue);
       } while (again.current);
       setLastSyncedAt(Date.now());
       setError(null);
@@ -163,7 +174,11 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   // Sync shortly after any change, once linked.
   useEffect(() => {
     if (!hydrated || !session || !linked) return;
-    const timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    // A new or changed cash out goes out fast; everything else waits out the burst.
+    const cashSig = rows.cashOuts.map((c) => c.id + c.status + c.events.length).join();
+    const cashChanged = lastCashSig.current !== cashSig;
+    lastCashSig.current = cashSig;
+    const timer = setTimeout(() => void run(), cashChanged ? CASH_OUT_DEBOUNCE_MS : DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [hydrated, linked, rows, run, session, tick]);
 
@@ -208,6 +223,8 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       email: session?.user.email ?? null,
       lastSyncedAt,
       error,
+      cashOutsBehind,
+      cashOutIssue,
       pending,
       signIn,
       signUp,
@@ -220,7 +237,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       signOut,
       syncNow: () => setTick((n) => n + 1),
     }),
-    [error, lastSyncedAt, pending, resetPassword, session, signIn, signOut, signUp, status],
+    [cashOutIssue, cashOutsBehind, error, lastSyncedAt, pending, resetPassword, session, signIn, signOut, signUp, status],
   );
 
   return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;

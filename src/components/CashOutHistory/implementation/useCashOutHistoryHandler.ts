@@ -4,6 +4,8 @@ import { useCallback, useMemo, useState } from 'react';
 import { cashOutTotal, describeCashOut } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { dayKey, keyLabel } from '@/domain/sales';
+import { cashOutSyncNote } from '@/cloud/cash-out-note';
+import { useCloudSync } from '@/cloud/cloud-sync';
 import { usePosStore } from '@/store/pos-store';
 
 import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
@@ -16,6 +18,7 @@ export function useCashOutHistoryHandler() {
   const router = useRouter();
   const { cashOuts, today } = usePosStore();
   const actions = useCashOutActions();
+  const cloud = useCloudSync();
   const [open, setOpen] = useState<string[]>([]);
 
   const days = useMemo(() => {
@@ -40,6 +43,7 @@ export function useCashOutHistoryHandler() {
     days,
     empty: cashOuts.length === 0,
     summary: `${money(grand)} taken out in total`,
+    syncNote: cashOutSyncNote(cloud.cashOutsBehind, cloud.cashOutIssue),
     toggleTrail: useCallback((id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.concat([id]))), []),
     edit: actions.edit,
     askVoid: actions.askVoid,

@@ -271,3 +271,4 @@ table.top th { font-size: 13px; color: var(--muted); font-weight: 600; }
   .top-bar { animation: grow 0.9s var(--ease) both; animation-delay: calc(0.5s + var(--i, 0) * 80ms); }
   .login { animation: rise 0.6s var(--ease) both; }
 }
+.time-flag { color: var(--warn); }
