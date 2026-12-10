@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { CashOutReason, cashOutTotal, todaysCashOutLog, todaysCashOuts } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { VARIANCE_REASONS, VarianceReason } from '@/domain/dayclose';
-import { SaleRecord, clockLabel, daysAgo } from '@/domain/sales';
+import { SaleRecord, clockLabel, daysAgo, keyLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
@@ -36,6 +36,7 @@ export function useEndOfDayHandler() {
     today,
     role,
     eodStart,
+    eodCarried,
     eodActual,
     setEodStart,
     setEodActual,
@@ -99,6 +100,12 @@ export function useEndOfDayHandler() {
 
   // A count that doesn't match can't be closed without saying why.
   const needsReason = counted && !closed && !balanced;
+  // Shown while the starting cash is still the amount left over from the last closed day.
+  const carriedNote =
+    !closed && eodCarried && Number(eodStart) === eodCarried.amount
+      ? `Carried over from ${keyLabel(eodCarried.day, today).toLowerCase()}: ${money(eodCarried.amount)} was left in the drawer. Change it if that’s not what’s there now.`
+      : '';
+
   const canClose = counted && !closed && isOwner && (!needsReason || !!reason);
 
   const close = useCallback(() => {
@@ -189,6 +196,7 @@ export function useEndOfDayHandler() {
     back: useCallback(() => router.back(), [router]),
     closed,
     start: startValue,
+    carriedNote,
     setStart: setEodStart,
     cashSales: money(cashSales),
     cashLabel:

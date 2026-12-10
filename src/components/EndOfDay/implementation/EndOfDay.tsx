@@ -13,6 +13,7 @@ export function EndOfDay() {
     back,
     closed,
     start,
+    carriedNote,
     setStart,
     cashSales,
     cashLabel,
@@ -74,8 +75,9 @@ export function EndOfDay() {
           placeholder="0.00"
           placeholderTextColor={color.textFaint}
           keyboardType="decimal-pad"
-          style={[styles.input, styles.inputSpaced]}
+          style={[styles.input, carriedNote ? styles.inputTight : styles.inputSpaced]}
         />
+        {carriedNote ? <Text style={styles.carried}>{carriedNote}</Text> : null}
 
         <View style={styles.card}>
           <View style={styles.cardRow}>
@@ -104,6 +106,7 @@ export function EndOfDay() {
             <Text style={styles.outBtnText}>+ Record cash out</Text>
           </Pressable>
         </View>
+        <Text style={styles.outHint}>Taking money out? Record the cash out first, then count what’s left in the drawer.</Text>
         {cashOutRows.length === 0 ? (
           <Text style={styles.outEmpty}>
             Nothing taken out today. If the owner takes money for supplies or personal use, record it here so the count still balances.
@@ -236,6 +239,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inputSpaced: { marginBottom: 12 },
+  inputTight: { marginBottom: 6 },
+  carried: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentSoft, marginBottom: 12 },
+  outHint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginBottom: 8 },
   historyBtn: { marginLeft: 'auto', minHeight: 36, paddingHorizontal: 12, justifyContent: 'center' },
   historyText: { fontFamily: font.medium, fontSize: 12.5, color: color.accentSoft },
   reasonBox: {

@@ -118,6 +118,8 @@ type PosStore = {
   today: string;
   /** Today's cash count draft — a new day starts with a blank count. */
   eodStart: string;
+  /** The cash left in the drawer when the last closed day ended, offered as today's starting cash. */
+  eodCarried: { amount: number; day: string } | null;
   eodActual: string;
   /** True once today has been closed. Tomorrow starts open again. */
   dayClosed: boolean;
@@ -691,10 +693,22 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     setOnboarded(false);
   }, []);
 
-  /** Today's draft; a draft left over from an earlier day starts a blank count. */
+  /** What was left in the drawer when the most recent earlier day was closed. */
+  const eodCarried = useMemo(() => {
+    const prev = closedDays.filter((c) => c.day < today).sort((a, b) => (a.day < b.day ? 1 : -1))[0];
+    return prev ? { amount: prev.counted, day: prev.day } : null;
+  }, [closedDays, today]);
+
+  /**
+   * Today's draft. A new day starts with the cash that was left in the drawer
+   * last time (so it can't show a false overage), else the old starting cash.
+   */
   const eodToday = useMemo<EodDraft>(
-    () => (eod.day === today ? eod : { day: today, start: eod.start, actual: '' }),
-    [eod, today],
+    () =>
+      eod.day === today
+        ? eod
+        : { day: today, start: eodCarried ? String(eodCarried.amount) : eod.start, actual: '' },
+    [eod, eodCarried, today],
   );
   const setEodStart = useCallback(
     (value: string) => setEod({ ...eodToday, start: value }),
@@ -936,6 +950,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       role,
       today,
       eodStart: eodToday.start,
+      eodCarried,
       eodActual: eodToday.actual,
       dayClosed: !!todayClose,
       todayClose,
@@ -1033,6 +1048,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
       role,
       today,
       eodToday,
+      eodCarried,
       todayClose,
       closedDays,
       setEodStart,
