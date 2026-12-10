@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { GlobalToast } from '../../GlobalToast/implementation/GlobalToast';
 import { PinSheet } from '../../PinSheet/implementation/PinSheet';
 import { CashOutSheet } from '../CashOutSheet/implementation/CashOutSheet';
 import { useEndOfDayHandler } from './useEndOfDayHandler';
@@ -183,6 +184,7 @@ export function EndOfDay() {
         ) : null}
       </ScrollView>
 
+      <GlobalToast />
       <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
       {sheetOpen ? <CashOutSheet available={available} onCancel={closeSheet} onSave={saveCashOut} /> : null}
 

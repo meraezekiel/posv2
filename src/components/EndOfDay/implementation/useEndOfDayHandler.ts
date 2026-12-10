@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { CashOutReason, cashOutTotal, todaysCashOutLog, todaysCashOuts } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { VARIANCE_REASONS, VarianceReason } from '@/domain/dayclose';
-import { SaleRecord, clockLabel, daysAgo, keyLabel } from '@/domain/sales';
+import { SaleRecord, clockLabel, daysAgo, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
 import { color } from '@/theme/tokens';
@@ -103,7 +103,7 @@ export function useEndOfDayHandler() {
   // Shown while the starting cash is still the amount left over from the last closed day.
   const carriedNote =
     !closed && eodCarried && Number(eodStart) === eodCarried.amount
-      ? `Carried over from ${keyLabel(eodCarried.day, today).toLowerCase()}: ${money(eodCarried.amount)} was left in the drawer. Change it if that’s not what’s there now.`
+      ? `Carried over from ${daysAgo(keyToMs(eodCarried.day), today) === 1 ? 'yesterday' : keyLabel(eodCarried.day, today)}: ${money(eodCarried.amount)} was left in the drawer. Change it if that’s not what’s there now.`
       : '';
 
   const canClose = counted && !closed && isOwner && (!needsReason || !!reason);

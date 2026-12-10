@@ -1,5 +1,5 @@
 import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { CashOutReason } from '@/domain/cashout';
 import { color, font, radius } from '@/theme/tokens';
@@ -22,58 +22,61 @@ export function CashOutSheet({ available, onCancel, onSave }: Props) {
         <Pressable style={styles.backdropFill} onPress={onCancel} accessibilityLabel="Dismiss" />
         <View style={styles.sheet}>
           <View style={styles.grabber} />
-          <Text style={styles.title}>Cash out</Text>
-          <Text style={styles.sub}>Cash taken out of the drawer. It is recorded and lowers the expected count.</Text>
+          {/* Scrolls, so the buttons stay reachable on a short screen or with the keyboard open. */}
+          <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+            <Text style={styles.title}>Cash out</Text>
+            <Text style={styles.sub}>Cash taken out of the drawer. It is recorded and lowers the expected count.</Text>
 
-          <Text style={styles.label}>Amount</Text>
-          <TextInput
-            value={h.amount}
-            onChangeText={h.setAmount}
-            placeholder="0.00"
-            placeholderTextColor={color.textFaint}
-            keyboardType="decimal-pad"
-            autoFocus
-            accessibilityLabel="Amount taken out"
-            style={styles.input}
-          />
-          {h.problem ? <Text style={styles.warn}>{h.problem}</Text> : null}
-          {h.overNote ? <Text style={styles.warn}>{h.overNote}</Text> : null}
+            <Text style={styles.label}>Amount</Text>
+            <TextInput
+              value={h.amount}
+              onChangeText={h.setAmount}
+              placeholder="0.00"
+              placeholderTextColor={color.textFaint}
+              keyboardType="decimal-pad"
+              autoFocus
+              accessibilityLabel="Amount taken out"
+              style={styles.input}
+            />
+            {h.problem ? <Text style={styles.warn}>{h.problem}</Text> : null}
+            {h.overNote ? <Text style={styles.warn}>{h.overNote}</Text> : null}
 
-          <Text style={[styles.label, styles.spaced]}>Reason</Text>
-          <View style={styles.chips}>
-            {h.reasons.map((r) => (
-              <Pressable
-                key={r}
-                onPress={() => h.setReason(r)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: h.reason === r }}
-                style={[styles.chip, h.reason === r && styles.chipOn]}>
-                <Text style={[styles.chipText, h.reason === r && styles.chipTextOn]}>{r}</Text>
-              </Pressable>
-            ))}
-          </View>
+            <Text style={[styles.label, styles.spaced]}>Reason</Text>
+            <View style={styles.chips}>
+              {h.reasons.map((r) => (
+                <Pressable
+                  key={r}
+                  onPress={() => h.setReason(r)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: h.reason === r }}
+                  style={[styles.chip, h.reason === r && styles.chipOn]}>
+                  <Text style={[styles.chipText, h.reason === r && styles.chipTextOn]}>{r}</Text>
+                </Pressable>
+              ))}
+            </View>
 
-          <Text style={[styles.label, styles.spaced]}>Note (optional)</Text>
-          <TextInput
-            value={h.note}
-            onChangeText={h.setNote}
-            placeholder="e.g. bought ice and plastic bags"
-            placeholderTextColor={color.textFaint}
-            accessibilityLabel="Note"
-            style={styles.input}
-          />
+            <Text style={[styles.label, styles.spaced]}>Note (optional)</Text>
+            <TextInput
+              value={h.note}
+              onChangeText={h.setNote}
+              placeholder="e.g. bought ice and plastic bags"
+              placeholderTextColor={color.textFaint}
+              accessibilityLabel="Note"
+              style={styles.input}
+            />
 
-          <Pressable
-            onPress={h.save}
-            disabled={!h.canSave}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !h.canSave }}
-            style={[styles.primary, !h.canSave && styles.off]}>
-            <Text style={styles.primaryText}>Record cash out</Text>
-          </Pressable>
-          <Pressable onPress={onCancel} accessibilityRole="button" style={styles.secondary}>
-            <Text style={styles.secondaryText}>Cancel</Text>
-          </Pressable>
+            <Pressable
+              onPress={h.save}
+              disabled={!h.canSave}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !h.canSave }}
+              style={[styles.primary, !h.canSave && styles.off]}>
+              <Text style={styles.primaryText}>Record cash out</Text>
+            </Pressable>
+            <Pressable onPress={onCancel} accessibilityRole="button" style={styles.secondary}>
+              <Text style={styles.secondaryText}>Cancel</Text>
+            </Pressable>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -84,6 +87,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.7)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
+    maxHeight: '92%',
     padding: 16,
     paddingBottom: 22,
     borderTopLeftRadius: 22,
