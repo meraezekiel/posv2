@@ -36,6 +36,15 @@ export function EndOfDay() {
     closeSheet,
     saveCashOut,
     available,
+    needsReason,
+    reasons,
+    reason,
+    setReason,
+    varianceNote,
+    setVarianceNote,
+    savedReason,
+    savedNote,
+    openHistory,
   } = useEndOfDayHandler();
 
   return (
@@ -45,6 +54,9 @@ export function EndOfDay() {
           <Text style={styles.backText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>End of day</Text>
+        <Pressable onPress={openHistory} accessibilityRole="button" accessibilityLabel="Past days" style={styles.historyBtn}>
+          <Text style={styles.historyText}>Past days</Text>
+        </Pressable>
       </View>
 
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} keyboardShouldPersistTaps="handled">
@@ -132,6 +144,40 @@ export function EndOfDay() {
           <Text style={[styles.diffValue, { color: differenceColor }]}>{difference}</Text>
         </View>
         <Text style={styles.note}>{note}</Text>
+
+        {needsReason ? (
+          <View style={styles.reasonBox}>
+            <Text style={styles.reasonTitle}>Why doesn’t it match?</Text>
+            <Text style={styles.reasonSub}>Pick the closest reason. It is saved with today’s count.</Text>
+            <View style={styles.chips}>
+              {reasons.map((r) => (
+                <Pressable
+                  key={r}
+                  onPress={() => setReason(r)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: reason === r }}
+                  style={[styles.chip, reason === r && styles.chipOn]}>
+                  <Text style={[styles.chipText, reason === r && styles.chipTextOn]}>{r}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <TextInput
+              value={varianceNote}
+              onChangeText={setVarianceNote}
+              placeholder="Note (optional) — e.g. gave ₱20 too much change to a customer"
+              placeholderTextColor={color.textFaint}
+              accessibilityLabel="Note about the difference"
+              style={[styles.input, styles.noteInput]}
+            />
+          </View>
+        ) : null}
+
+        {closed && savedReason ? (
+          <View style={styles.reasonBox}>
+            <Text style={styles.reasonTitle}>Reason: {savedReason}</Text>
+            {savedNote ? <Text style={styles.reasonSub}>{savedNote}</Text> : null}
+          </View>
+        ) : null}
       </ScrollView>
 
       <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
@@ -190,6 +236,32 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   inputSpaced: { marginBottom: 12 },
+  historyBtn: { marginLeft: 'auto', minHeight: 36, paddingHorizontal: 12, justifyContent: 'center' },
+  historyText: { fontFamily: font.medium, fontSize: 12.5, color: color.accentSoft },
+  reasonBox: {
+    marginTop: 14,
+    padding: 12,
+    borderRadius: radius.md,
+    backgroundColor: color.surfaceSunken,
+    borderWidth: 1,
+    borderColor: color.line,
+  },
+  reasonTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },
+  reasonSub: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 4 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  chip: {
+    minHeight: 40,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipOn: { backgroundColor: color.accentInk, borderColor: color.accent },
+  chipText: { fontFamily: font.regular, fontSize: 12.5, color: color.textMuted },
+  chipTextOn: { fontFamily: font.medium, color: color.textBright },
+  noteInput: { marginTop: 10, fontSize: 13 },
   labelSpaced: { marginTop: 16 },
   outHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 16, marginBottom: 8 },
   outTitle: { fontFamily: font.medium, fontSize: 13, color: color.text },

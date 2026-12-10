@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 
 import { CashOutReason, cashOutTotal, todaysCashOutLog, todaysCashOuts } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
+import { VARIANCE_REASONS, VarianceReason } from '@/domain/dayclose';
 import { SaleRecord, clockLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
@@ -50,6 +51,8 @@ export function useEndOfDayHandler() {
 
   const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [reason, setReason] = useState<VarianceReason | null>(null);
+  const [varianceNote, setVarianceNote] = useState('');
 
   const isOwner = role === 'owner';
   const closed = !!todayClose;
@@ -94,7 +97,9 @@ export function useEndOfDayHandler() {
   const difference = (Number(actualValue) || 0) - expected;
   const balanced = Math.abs(difference) < 0.005;
 
-  const canClose = counted && !closed && isOwner;
+  // A count that doesn't match can't be closed without saying why.
+  const needsReason = counted && !closed && !balanced;
+  const canClose = counted && !closed && isOwner && (!needsReason || !!reason);
 
   const close = useCallback(() => {
     if (!canClose) return;
@@ -104,10 +109,27 @@ export function useEndOfDayHandler() {
       expected,
       counted: Number(eodActual) || 0,
       cashOut: outToday,
+      variance: Math.round(difference * 100) / 100,
+      ...(needsReason && reason ? { varianceReason: reason } : {}),
+      ...(needsReason && varianceNote.trim() ? { varianceNote: varianceNote.trim() } : {}),
     });
     showGlobalToast('Day closed · tomorrow starts a fresh count');
     router.back();
-  }, [canClose, cashToday, closeDay, eodActual, eodStart, expected, outToday, router, showGlobalToast]);
+  }, [
+    canClose,
+    cashToday,
+    closeDay,
+    difference,
+    eodActual,
+    eodStart,
+    expected,
+    needsReason,
+    outToday,
+    reason,
+    router,
+    showGlobalToast,
+    varianceNote,
+  ]);
 
   const askCashOut = useCallback(() => {
     if (closed) {
@@ -195,10 +217,23 @@ export function useEndOfDayHandler() {
       ? `Closed at ${clockLabel(todayClose.closedAt)} by ${todayClose.closedBy}`
       : !isOwner
         ? 'Only the owner can close the day'
-        : counted
-          ? 'Close the day'
-          : 'Enter the counted cash',
+        : !counted
+          ? 'Enter the counted cash'
+          : needsReason && !reason
+            ? 'Pick a reason for the difference'
+            : 'Close the day',
     close,
+
+    needsReason,
+    reasons: VARIANCE_REASONS,
+    reason,
+    setReason,
+    varianceNote,
+    setVarianceNote,
+    // What was saved when the day closed with a difference.
+    savedReason: todayClose?.varianceReason ?? '',
+    savedNote: todayClose?.varianceNote ?? '',
+    openHistory: useCallback(() => router.push('/reports/days'), [router]),
 
     cashOutRows,
     askCashOut,

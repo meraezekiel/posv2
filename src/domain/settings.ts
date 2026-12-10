@@ -66,4 +66,15 @@ export type DayClose = {
   counted: number;
   /** Cash taken out of the drawer that day; older records have none. */
   cashOut?: number;
+  /** Counted minus expected (negative is short). Older records work it out. */
+  variance?: number;
+  /** Why the count didn't match; always set when it didn't. */
+  varianceReason?: string;
+  varianceNote?: string;
 };
+
+/** What closing a day saves, before the store adds the day, time and who closed it. */
+export type CloseSummary = Pick<
+  DayClose,
+  'start' | 'cashSales' | 'expected' | 'counted' | 'cashOut' | 'variance' | 'varianceReason' | 'varianceNote'
+>;

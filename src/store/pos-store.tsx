@@ -31,6 +31,7 @@ import {
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_USERS,
+  CloseSummary,
   DayClose,
   EodDraft,
   HeldSale,
@@ -124,7 +125,7 @@ type PosStore = {
   closedDays: DayClose[];
   setEodStart: (value: string) => void;
   setEodActual: (value: string) => void;
-  closeDay: (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted' | 'cashOut'>) => void;
+  closeDay: (summary: CloseSummary) => void;
 
   showToast: (message: string) => void;
   /** The wider, longer-lived toast Phase 2 screens use for confirmations. */
@@ -708,7 +709,7 @@ export function PosStoreProvider({ children }: { children: React.ReactNode }) {
     [closedDays, today],
   );
   const closeDay = useCallback(
-    (summary: Pick<DayClose, 'start' | 'cashSales' | 'expected' | 'counted' | 'cashOut'>) => {
+    (summary: CloseSummary) => {
       setClosedDays((prev) =>
         prev.some((c) => c.day === today)
           ? prev
