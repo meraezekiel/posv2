@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
+import { plural } from '@/domain/catalog';
 import { usePosStore } from '@/store/pos-store';
 
 export function useProductListHandler() {
@@ -20,7 +21,11 @@ export function useProductListHandler() {
     query,
     setQuery,
     list,
-    countLabel: `${products.length} items`,
+    countLabel: plural(products.length, 'item'),
+    emptyTitle: products.length ? `Nothing matches "${query}"` : 'No products yet',
+    emptyBody: products.length
+      ? 'Try a shorter word, or add it as a new product.'
+      : 'Tap Add a product to put your first item on the list.',
     addProduct: useCallback(() => router.push('/products/form'), [router]),
   };
 }

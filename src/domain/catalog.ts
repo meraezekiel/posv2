@@ -13,6 +13,7 @@ export type Product = {
   low: number;
   unit: string;
   barcode: string;
+  /** Not counted on a shelf: no stock deduction, warnings or history. */
   quick?: boolean;
   /** Saved copy of the product photo, in app storage. */
   photo?: string;
@@ -53,13 +54,14 @@ export const SAMPLE_PRODUCTS: Product[] = [
   { id: 'q4', name: 'Load, ₱20', price: 22, stock: 0, low: 0, unit: 'pc', barcode: '', quick: true },
 ];
 
-/** Demo scan order used when the viewfinder is tapped. The 4th is unknown on purpose. */
-export const DEMO_SEQUENCE = ['p1', 'p2', 'p1', '?', 'p4', 'p8', 'p3', 'p7'];
-export const DEMO_UNKNOWN_CODE = '4806508940113';
-
 export const UNITS = ['pc', 'pack', 'kg'];
 
 export const VAT_RATE = 0.12;
+
+/** "1 item", "3 items". */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
 
 /** ₱1,234.00 — formatted by hand because Hermes ignores toLocaleString options. */
 export function money(n: number): string {

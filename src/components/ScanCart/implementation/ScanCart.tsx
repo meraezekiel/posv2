@@ -26,7 +26,6 @@ export function ScanCart() {
     cameraHeight,
     onContentLayout,
     onDetected,
-    onSimulate,
     hideCamera,
     showCamera,
     askClear,
@@ -46,7 +45,6 @@ export function ScanCart() {
         <CameraPane
           height={cameraHeight}
           onDetected={onDetected}
-          onSimulate={onSimulate}
           onHide={hideCamera}
         />
       ) : null}

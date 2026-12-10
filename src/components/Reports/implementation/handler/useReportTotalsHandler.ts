@@ -58,7 +58,7 @@ export function useReportTotalsHandler(from: string, to: string) {
     return {
       total,
       stats: [
-        { value: String(inRange.length), label: 'sales' },
+        { value: String(inRange.length), label: inRange.length === 1 ? 'sale' : 'sales' },
         { value: money(inRange.length ? total / inRange.length : 0), label: 'average sale' },
         role !== 'owner'
           ? { value: String(itemsSold), label: 'items sold' }

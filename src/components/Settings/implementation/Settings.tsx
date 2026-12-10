@@ -6,12 +6,13 @@ import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast
 import { color, font, radius } from '@/theme/tokens';
 
 import { BackupSettings } from '../BackupSettings/implementation/BackupSettings';
+import { DashboardSettings } from '../DashboardSettings/implementation/DashboardSettings';
 import { PrinterSettings } from '../PrinterSettings/implementation/PrinterSettings';
 import { ScannerSettings } from '../ScannerSettings/implementation/ScannerSettings';
 import { UsersSettings } from '../UsersSettings/implementation/UsersSettings';
 import { useSettingsHandler } from './useSettingsHandler';
 
-/** Shell for the four settings sub-pages behind More. */
+/** Shell for the settings sub-pages behind More. */
 export function Settings() {
   const { back, title, page, locked } = useSettingsHandler();
 
@@ -33,6 +34,7 @@ export function Settings() {
             {page === 'scanner' ? <ScannerSettings /> : null}
             {page === 'users' ? <UsersSettings /> : null}
             {page === 'backup' ? <BackupSettings /> : null}
+            {page === 'dashboard' ? <DashboardSettings /> : null}
           </>
         )}
       </ScrollView>

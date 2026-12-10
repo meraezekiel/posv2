@@ -1,7 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
+import { plural } from '@/domain/catalog';
+import { useCloudSync } from '@/cloud/cloud-sync';
 import { lastBackupLabel } from '@/domain/backup';
+import { clockLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
 export function useMoreHandler() {
@@ -22,6 +25,22 @@ export function useMoreHandler() {
     signOut,
     today,
   } = usePosStore();
+
+  const cloud = useCloudSync();
+  const dashboardSub =
+    cloud.status === 'unavailable'
+      ? 'Not set up in this build'
+      : cloud.status === 'signed-out'
+        ? 'Not connected · see sales from anywhere'
+        : cloud.status === 'confirm'
+          ? 'Waiting for you to confirm'
+          : cloud.status === 'offline'
+            ? 'Waiting for signal · will catch up'
+            : cloud.status === 'error'
+              ? 'Sync problem · tap to see'
+              : cloud.lastSyncedAt
+                ? `Synced ${clockLabel(cloud.lastSyncedAt)}`
+                : 'Syncing…';
 
   const lowCount = useMemo(
     () => products.filter((p) => !p.quick && p.stock <= p.low).length,
@@ -61,12 +80,12 @@ export function useMoreHandler() {
           },
           {
             label: 'Inventory',
-            sub: `${lowCount} items need restocking`,
+            sub: `${plural(lowCount, 'item needs', 'items need')} restocking`,
             tap: () => router.push('/products/inventory'),
           },
           {
             label: 'Categories',
-            sub: `${categories.length} categories`,
+            sub: plural(categories.length, 'category', 'categories'),
             tap: () => router.push('/products/categories'),
           },
           {
@@ -104,7 +123,7 @@ export function useMoreHandler() {
         rows: [
           {
             label: 'Users and PINs',
-            sub: `${users.filter((u) => u.active).length} active users`,
+            sub: plural(users.filter((u) => u.active).length, 'active user'),
             tap: ownerOnly(() =>
               router.push({ pathname: '/more/settings', params: { page: 'users' } }),
             ),
@@ -116,7 +135,13 @@ export function useMoreHandler() {
               router.push({ pathname: '/more/settings', params: { page: 'backup' } }),
             ),
           },
-          { label: 'Web dashboard', sub: 'Coming in Phase 2', tap: () => showGlobalToast('Phase 2 · web dashboard') },
+          {
+            label: 'Web dashboard',
+            sub: dashboardSub,
+            tap: ownerOnly(() =>
+              router.push({ pathname: '/more/settings', params: { page: 'dashboard' } }),
+            ),
+          },
           {
             label: 'Phone setup help',
             sub: 'Battery saver and autostart',
@@ -135,6 +160,7 @@ export function useMoreHandler() {
     ],
     [
       backupLast,
+      dashboardSub,
       categories.length,
       held.length,
       lowCount,

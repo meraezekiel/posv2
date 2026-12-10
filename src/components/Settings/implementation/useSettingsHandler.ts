@@ -3,13 +3,14 @@ import { useCallback } from 'react';
 
 import { usePosStore } from '@/store/pos-store';
 
-export type SettingsPage = 'printer' | 'scanner' | 'users' | 'backup';
+export type SettingsPage = 'printer' | 'scanner' | 'users' | 'backup' | 'dashboard';
 
 const TITLES: Record<SettingsPage, string> = {
   printer: 'Printer',
   scanner: 'Scanner',
   users: 'Users and PINs',
   backup: 'Backup and restore',
+  dashboard: 'Web dashboard',
 };
 
 export function useSettingsHandler() {
@@ -23,6 +24,6 @@ export function useSettingsHandler() {
     title: TITLES[current] ?? 'Settings',
     page: current,
     /** PINs and the phone's data are owner-only, however the page was reached. */
-    locked: role !== 'owner' && (current === 'users' || current === 'backup'),
+    locked: role !== 'owner' && (current === 'users' || current === 'backup' || current === 'dashboard'),
   };
 }

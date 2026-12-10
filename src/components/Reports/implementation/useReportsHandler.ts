@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { money } from '@/domain/catalog';
+import { money, plural } from '@/domain/catalog';
 import { salesCsv } from '@/domain/csv';
 import { customerBalances } from '@/domain/customers';
 import { shareTextFile } from '@/domain/output';
@@ -115,7 +115,7 @@ export function useReportsHandler() {
     stats,
     bestSellers,
     byMethod,
-    lowCount: `${lowList.length} items`,
+    lowCount: plural(lowList.length, 'item'),
     lowList: lowList.map((p) => ({ name: p.name, left: `${p.stock} left` })),
     utangOwed: money(owing.reduce((n, b) => n + b.owed, 0)),
     utangSub: owing.length

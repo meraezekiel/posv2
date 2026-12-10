@@ -77,7 +77,7 @@ export function useProductDetailHandler() {
       product && product.cost != null
         ? `Cost ${money(product.cost)} · margin ${money(product.price - product.cost)} per ${product.unit}`
         : 'No cost entered — add one on the next stock-in to track profit',
-    barcode: product?.barcode ? product.barcode : 'No barcode · quick item',
+    barcode: product?.barcode ? product.barcode : product?.quick ? 'No barcode · not counted' : 'No barcode',
     stats: product
       ? [
           {

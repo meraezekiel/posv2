@@ -1,7 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { plural } from '@/domain/catalog';
 import { backupSummary, lastBackupLabel, makeBackup, readBackup } from '@/domain/backup';
+import { useCloudSync } from '@/cloud/cloud-sync';
 import { pickTextFile, shareTextFile } from '@/domain/output';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
@@ -21,6 +23,7 @@ export function useBackupSettingsHandler() {
     today,
   } = usePosStore();
   const { askConfirm } = useUiStore();
+  const cloud = useCloudSync();
   const [working, setWorking] = useState(false);
 
   const backup = useCallback(async () => {
@@ -77,7 +80,7 @@ export function useBackupSettingsHandler() {
 
   return {
     state: lastBackupLabel(backupLast, today),
-    sub: `${products.length} products · ${sales.length} sales · settings, users and Utang. Photos stay on this phone.`,
+    sub: `${plural(products.length, 'product')} · ${plural(sales.length, 'sale')} · settings, users and Utang. Photos stay on this phone.`,
     working,
     backup: () => void backup(),
     restore: () => void restore(),
@@ -100,14 +103,16 @@ export function useBackupSettingsHandler() {
       () =>
         askConfirm({
           title: 'Start fresh?',
-          body: 'Products, sales, settings and the owner PIN are erased from this phone, and setup starts over. This cannot be undone.',
+          body: 'Products, sales, settings and the owner PIN are erased from this phone, and setup starts over. This cannot be undone. The web dashboard is disconnected first, so its copy is kept.',
           label: 'Erase and start over',
           action: () => {
+            // Disconnect before wiping, so the empty phone never mirrors over the online copy.
+            void cloud.signOut();
             resetAll();
             router.replace('/onboarding');
           },
         }),
-      [askConfirm, resetAll, router],
+      [askConfirm, cloud, resetAll, router],
     ),
   };
 }

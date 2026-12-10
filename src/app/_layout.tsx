@@ -10,6 +10,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { CloudSyncProvider } from '@/cloud/cloud-sync';
 import { BusyOverlay } from '@/components/BusyOverlay/implementation/BusyOverlay';
 import { ConfirmDialog } from '@/components/ConfirmDialog/implementation/ConfirmDialog';
 import { PosStoreProvider, usePosStore } from '@/store/pos-store';
@@ -26,10 +27,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PosStoreProvider>
-        <UiStoreProvider>
-          <StatusBar style="light" />
-          <AppShell fontsLoaded={fontsLoaded} />
-        </UiStoreProvider>
+        {/* Sends products and sales to the owner's web dashboard when signed in. */}
+        <CloudSyncProvider>
+          <UiStoreProvider>
+            <StatusBar style="light" />
+            <AppShell fontsLoaded={fontsLoaded} />
+          </UiStoreProvider>
+        </CloudSyncProvider>
       </PosStoreProvider>
     </SafeAreaProvider>
   );

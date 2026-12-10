@@ -34,7 +34,8 @@ export function useProductFormHandler() {
   const [values, setValues] = useState<FormValues>(() => ({
     name: editing?.name ?? '',
     price: editing ? String(editing.price) : '',
-    stock: editing ? String(editing.stock) : '',
+    // An uncounted item stays blank, so saving it again doesn't start a count at 0.
+    stock: editing && !(editing.quick && !editing.stock) ? String(editing.stock) : '',
     barcode: editing?.barcode ?? params.barcode ?? '',
     unit: editing?.unit ?? 'pc',
     low: editing ? String(editing.low) : '5',
@@ -64,7 +65,8 @@ export function useProductFormHandler() {
       low: Number(values.low) || 0,
       unit: values.unit || 'pc',
       barcode: values.barcode.trim(),
-      quick: !values.barcode.trim(),
+      // Only an item with neither a barcode nor a quantity goes uncounted (ice, load).
+      quick: !values.barcode.trim() && !values.stock.trim(),
       photo: values.photo || undefined,
       category: values.category || undefined,
     };

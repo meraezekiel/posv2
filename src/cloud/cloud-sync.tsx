@@ -1,0 +1,221 @@
+import type { Session } from '@supabase/supabase-js';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+
+import { usePosStore } from '@/store/pos-store';
+
+import { cloudConfigured, supabase } from './client';
+import { productRow, saleRow } from './rows';
+import { SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
+
+/** How long after the last change a sync starts, so a burst of scans sends once. */
+const DEBOUNCE_MS = 3000;
+/** How often a failed or offline sync tries again. */
+const RETRY_MS = 60000;
+
+export type CloudStatus =
+  | 'unavailable' // this build has no dashboard backend
+  | 'signed-out'
+  | 'confirm' // the account already holds data; the owner must agree to replace it
+  | 'syncing'
+  | 'synced'
+  | 'offline'
+  | 'error';
+
+export type RemoteSummary = { products: number; sales: number; storeName: string; syncedAt: string | null };
+
+type CloudSync = {
+  status: CloudStatus;
+  email: string | null;
+  lastSyncedAt: number | null;
+  error: string | null;
+  /** What is already online, while the owner decides whether to replace it. */
+  pending: RemoteSummary | null;
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signUp: (email: string, password: string) => Promise<string | null>;
+  confirmReplace: () => void;
+  signOut: () => Promise<void>;
+  syncNow: () => void;
+};
+
+const CloudSyncContext = createContext<CloudSync | null>(null);
+
+function readable(error: unknown): string {
+  const message = (error as { message?: string })?.message ?? String(error);
+  if (/invalid login credentials/i.test(message)) return 'Wrong email or password.';
+  if (/already registered|already been registered/i.test(message)) return 'That email already has an account — sign in instead.';
+  if (/password should be at least/i.test(message)) return 'Use a password of at least 6 characters.';
+  if (/email not confirmed/i.test(message)) return 'Open the confirmation email first, then sign in.';
+  if (isOffline(error)) return 'No internet connection. Try again when the phone has signal.';
+  return message;
+}
+
+export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
+  const { products, sales, store, vatEnabled, saleAmount, itemPrice, productName, hydrated } = usePosStore();
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [status, setStatus] = useState<CloudStatus>(cloudConfigured ? 'signed-out' : 'unavailable');
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<RemoteSummary | null>(null);
+  /** Set once this phone may write to the signed-in account. */
+  const [linked, setLinked] = useState(false);
+  const [tick, setTick] = useState(0);
+
+  const memo = useRef<SyncMemo | null>(null);
+  const running = useRef(false);
+  const again = useRef(false);
+
+  // Restore the saved session on launch and follow sign-in / sign-out.
+  useEffect(() => {
+    if (!supabase) return;
+    let cancelled = false;
+    supabase.auth.getSession().then(({ data }) => !cancelled && setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => {
+      cancelled = true;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  // A newly signed-in account that already holds another phone's data needs the owner's OK first.
+  useEffect(() => {
+    if (!supabase) return;
+    if (!session) {
+      setLinked(false);
+      setPending(null);
+      setStatus('signed-out');
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      memo.current = await loadMemo();
+      if (memo.current?.userId === session.user.id) {
+        if (!cancelled) {
+          setLinked(true);
+          setStatus('syncing');
+        }
+        return;
+      }
+      try {
+        const summary = await remoteSummary();
+        if (cancelled) return;
+        if (summary.products || summary.sales) {
+          setPending(summary);
+          setStatus('confirm');
+        } else {
+          setLinked(true);
+          setStatus('syncing');
+        }
+      } catch (e) {
+        if (cancelled) return;
+        setError(readable(e));
+        setStatus(isOffline(e) ? 'offline' : 'error');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [session]);
+
+  const rows = useMemo(
+    () => ({
+      storeName: store.name,
+      vatEnabled,
+      products: products.map(productRow),
+      sales: sales.map((s) => saleRow(s, saleAmount(s), itemPrice, (i) => i.name || productName(i.pid))),
+    }),
+    [itemPrice, productName, products, saleAmount, sales, store.name, vatEnabled],
+  );
+  const latest = useRef(rows);
+  useEffect(() => {
+    latest.current = rows;
+  }, [rows]);
+
+  const run = useCallback(async () => {
+    if (!session || !linked) return;
+    if (running.current) {
+      again.current = true;
+      return;
+    }
+    running.current = true;
+    setStatus('syncing');
+    try {
+      do {
+        again.current = false;
+        memo.current = await pushAll(session.user.id, latest.current, memo.current);
+      } while (again.current);
+      setLastSyncedAt(Date.now());
+      setError(null);
+      setStatus('synced');
+    } catch (e) {
+      setError(readable(e));
+      setStatus(isOffline(e) ? 'offline' : 'error');
+    } finally {
+      running.current = false;
+    }
+  }, [linked, session]);
+
+  // Sync shortly after any change, once linked.
+  useEffect(() => {
+    if (!hydrated || !session || !linked) return;
+    const timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [hydrated, linked, rows, run, session, tick]);
+
+  // While offline or failing, keep trying in the background.
+  useEffect(() => {
+    if (status !== 'offline' && status !== 'error') return;
+    const timer = setInterval(() => setTick((n) => n + 1), RETRY_MS);
+    return () => clearInterval(timer);
+  }, [status]);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!supabase) return 'The web dashboard is not set up in this build.';
+    const { error: e } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    return e ? readable(e) : null;
+  }, []);
+
+  const signUp = useCallback(async (email: string, password: string) => {
+    if (!supabase) return 'The web dashboard is not set up in this build.';
+    const { data, error: e } = await supabase.auth.signUp({ email: email.trim(), password });
+    if (e) return readable(e);
+    // Projects that confirm emails return no session until the link is opened.
+    return data.session ? null : 'Check your email and open the confirmation link, then sign in here.';
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await clearMemo();
+    memo.current = null;
+    setLastSyncedAt(null);
+    setError(null);
+    await supabase?.auth.signOut();
+  }, []);
+
+  const value = useMemo<CloudSync>(
+    () => ({
+      status,
+      email: session?.user.email ?? null,
+      lastSyncedAt,
+      error,
+      pending,
+      signIn,
+      signUp,
+      confirmReplace: () => {
+        setPending(null);
+        setLinked(true);
+        setStatus('syncing');
+      },
+      signOut,
+      syncNow: () => setTick((n) => n + 1),
+    }),
+    [error, lastSyncedAt, pending, session, signIn, signOut, signUp, status],
+  );
+
+  return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;
+}
+
+export function useCloudSync(): CloudSync {
+  const value = useContext(CloudSyncContext);
+  if (!value) throw new Error('useCloudSync must be used inside <CloudSyncProvider>');
+  return value;
+}

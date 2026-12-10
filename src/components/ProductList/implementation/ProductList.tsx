@@ -10,7 +10,7 @@ import { useProductListHandler } from './useProductListHandler';
 
 /** Products: search, the list with low-stock badges, and Add a product. */
 export function ProductList() {
-  const { query, setQuery, list, countLabel, addProduct } = useProductListHandler();
+  const { query, setQuery, list, countLabel, emptyTitle, emptyBody, addProduct } = useProductListHandler();
 
   return (
     <View style={styles.screen}>
@@ -35,10 +35,8 @@ export function ProductList() {
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text style={styles.emptyTitle}>Nothing matches &quot;{query}&quot;</Text>
-            <Text style={styles.emptyBody}>
-              Try a shorter word, or add it as a new product.
-            </Text>
+            <Text style={styles.emptyTitle}>{emptyTitle}</Text>
+            <Text style={styles.emptyBody}>{emptyBody}</Text>
           </View>
         }
       />

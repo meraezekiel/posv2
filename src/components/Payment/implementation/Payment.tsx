@@ -104,15 +104,18 @@ export function Payment() {
 
         {method === 'cash' ? (
           <View>
+            {/* Change sits above the keypad, so it's on screen while the cash is typed. */}
             <View style={styles.tender}>
-              <Text style={styles.tenderLabel}>Cash received</Text>
-              <Text style={styles.tenderValue}>{tenderLabel}</Text>
+              <View>
+                <Text style={styles.tenderLabel}>Cash received</Text>
+                <Text style={styles.tenderValue}>{tenderLabel}</Text>
+              </View>
+              <View style={styles.changeCol}>
+                <Text style={styles.tenderLabel}>Change due</Text>
+                <Text style={[styles.changeValue, { color: changeColor }]}>{changeLabel}</Text>
+              </View>
             </View>
             <Keypad />
-            <View style={styles.changeRow}>
-              <Text style={styles.changeLabel}>Change due</Text>
-              <Text style={[styles.changeValue, { color: changeColor }]}>{changeLabel}</Text>
-            </View>
           </View>
         ) : null}
 
@@ -185,26 +188,26 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: color.line,
     borderRadius: radius.lg,
-    padding: 12,
-    marginBottom: 12,
+    padding: 10,
+    marginBottom: 10,
     backgroundColor: color.surfaceSunken,
   },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  summaryLabel: { fontFamily: font.regular, fontSize: 12.5, lineHeight: 24, color: color.textMuted },
+  summaryLabel: { fontFamily: font.regular, fontSize: 12.5, lineHeight: 20, color: color.textMuted },
   summaryValue: {
     fontFamily: font.regular,
     fontSize: 12.5,
-    lineHeight: 24,
+    lineHeight: 20,
     color: color.textMuted,
     ...tabularNums,
   },
-  divider: { height: 1, backgroundColor: 'rgba(233,233,237,0.12)', marginVertical: 8 },
+  divider: { height: 1, backgroundColor: 'rgba(233,233,237,0.12)', marginVertical: 5 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   totalLabel: { fontFamily: font.medium, fontSize: 13, color: color.text },
   totalValue: { fontFamily: font.medium, fontSize: 22, color: color.text, ...tabularNums },
 
   // Four methods now, so they wrap to a 2×2 grid.
-  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 12 },
+  methods: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginBottom: 10 },
   method: {
     width: '48.4%',
     flexGrow: 1,
@@ -223,7 +226,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 6,
     paddingHorizontal: 12,
     borderRadius: radius.md,
     backgroundColor: color.accentInk,
@@ -231,16 +234,10 @@ const styles = StyleSheet.create({
     borderColor: color.accentDeep,
     marginBottom: 10,
   },
-  tenderLabel: { fontFamily: font.regular, fontSize: 12, color: color.accentPale },
-  tenderValue: { fontFamily: font.medium, fontSize: 18, color: color.textBright, ...tabularNums },
-  changeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'baseline',
-    marginTop: 12,
-  },
-  changeLabel: { fontFamily: font.regular, fontSize: 12.5, color: color.textDim },
-  changeValue: { fontFamily: font.medium, fontSize: 20, ...tabularNums },
+  tenderLabel: { fontFamily: font.regular, fontSize: 11, lineHeight: 15, color: color.accentPale },
+  tenderValue: { fontFamily: font.medium, fontSize: 18, lineHeight: 22, color: color.textBright, ...tabularNums },
+  changeCol: { alignItems: 'flex-end' },
+  changeValue: { fontFamily: font.medium, fontSize: 18, lineHeight: 22, ...tabularNums },
 
   fieldLabel: { fontFamily: font.regular, fontSize: 12, color: color.textDim, marginBottom: 7 },
   input: {

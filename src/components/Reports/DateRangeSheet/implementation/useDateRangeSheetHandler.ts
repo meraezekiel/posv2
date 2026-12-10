@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 
+import { plural } from '@/domain/catalog';
 import { MONTHS, dayKey, keyLabel } from '@/domain/sales';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -82,7 +83,7 @@ export function useDateRangeSheetHandler({ today, from, to, onApply }: Props) {
       ? 'Tap the first day'
       : !end
         ? `${keyLabel(start, today)} · tap the last day, or apply for one day`
-        : `${keyLabel(start, today)} – ${keyLabel(end, today)} · ${spanDays(start, end)} days`,
+        : `${keyLabel(start, today)} – ${keyLabel(end, today)} · ${plural(spanDays(start, end), 'day')}`,
     canApply: !!start,
     apply: useCallback(() => {
       if (start && rangeEnd) onApply(start, rangeEnd);

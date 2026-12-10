@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 
-import { money } from '@/domain/catalog';
+import { money, plural } from '@/domain/catalog';
 import { clockLabel, dayLabel, daysAgo } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 
@@ -40,7 +40,7 @@ export function useSalesHistoryHandler() {
           no: sale.no,
           time: clockLabel(sale.at),
           status: sale.status,
-          meta: `${sale.items.reduce((n, x) => n + x.qty, 0)} items · ${sale.method} · ${sale.cashier}`,
+          meta: `${plural(sale.items.reduce((n, x) => n + x.qty, 0), 'item')} · ${sale.method} · ${sale.cashier}`,
           // A fully refunded sale is worth 0 now, so show what it was (struck through).
           total: money(
             sale.status === 'Refunded'

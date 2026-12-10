@@ -1,3 +1,4 @@
+import { plural } from './catalog';
 import type { PersistedState } from '@/store/persistence';
 
 import { clockLabel, dateLabel, dayKey, dayLabel, daysAgo } from './sales';
@@ -48,7 +49,7 @@ export function readBackup(text: string): ReadBackup {
 export function backupSummary(backup: BackupFile): string {
   const { data } = backup;
   const store = data.store?.name ? `${data.store.name} · ` : '';
-  return `${store}${data.products.length} products · ${data.sales.length} sales · made ${dateLabel(backup.exportedAt)} ${clockLabel(backup.exportedAt)}`;
+  return `${store}${plural(data.products.length, 'product')} · ${plural(data.sales.length, 'sale')} · made ${dateLabel(backup.exportedAt)} ${clockLabel(backup.exportedAt)}`;
 }
 
 /** "Last backup today 3:12 PM" from the stored value (epoch ms as text, or 'never'). */

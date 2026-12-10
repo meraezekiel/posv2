@@ -12,7 +12,6 @@ export type CameraPaneProps = {
   /** Rounded framing used by the cart-first overlay. */
   rounded?: boolean;
   onDetected: (code: string) => void;
-  onSimulate: () => void;
   onHide?: () => void;
 };
 
@@ -24,7 +23,6 @@ export function CameraPane({
   height,
   rounded = false,
   onDetected,
-  onSimulate,
   onHide,
 }: CameraPaneProps) {
   const {
@@ -46,7 +44,7 @@ export function CameraPane({
       style={[styles.pane, rounded ? styles.paneRounded : styles.paneInline, { height }]}>
       {granted ? (
         <>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onSimulate}>
+          <View style={StyleSheet.absoluteFill}>
             <CameraView
               style={StyleSheet.absoluteFill}
               facing="back"
@@ -67,7 +65,7 @@ export function CameraPane({
                 <Animated.View style={[styles.scanLine, scanLineStyle]} />
               </View>
             </View>
-          </Pressable>
+          </View>
 
           <View style={styles.chipsLeft}>
             <Pressable
@@ -97,7 +95,7 @@ export function CameraPane({
           ) : null}
 
           <Text style={styles.hint} pointerEvents="none">
-            Point at a barcode · tap to simulate a scan
+            Point at a barcode
           </Text>
         </>
       ) : (

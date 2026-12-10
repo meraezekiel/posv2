@@ -72,13 +72,19 @@ export function ProductForm() {
             <TextInput
               value={values.stock}
               onChangeText={(v) => setField('stock', v)}
-              placeholder="0"
+              placeholder={values.barcode.trim() ? '0' : 'Not counted'}
               placeholderTextColor={color.textFaint}
               keyboardType="number-pad"
               style={styles.input}
             />
           </View>
         </View>
+
+        {values.barcode.trim() ? null : (
+          <Text style={styles.stockHint}>
+            No barcode: leave stock blank for items you don&apos;t count, like ice or load.
+          </Text>
+        )}
 
         <Text style={styles.label}>Barcode</Text>
         <View style={styles.barcodeRow}>
@@ -220,6 +226,8 @@ const styles = StyleSheet.create({
   pairRow: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   pairCol: { flex: 1 },
 
+  stockHint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: -6, marginBottom: 12 },
+
   barcodeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   barcodeInput: { flex: 1, minWidth: 0, fontFamily: font.mono, fontSize: 13.5 },
   generate: {
@@ -246,7 +254,9 @@ const styles = StyleSheet.create({
   labelSpaced: { marginTop: 14 },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 14 },
   // Category chips wrap, so they size to their text instead of sharing a row.
-  category: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 40, paddingHorizontal: 12 },
+  // `flex: 0` is needed to cancel `unit`'s `flex: 1`; with that left on, native
+  // ignores `flexBasis: 'auto'` and the chip collapses to its padding.
+  category: { flex: 0, minHeight: 40, paddingHorizontal: 12 },
   unitOn: { backgroundColor: color.accentInk, borderColor: color.accent },
   unitText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
   unitTextOn: { color: color.textBright },

@@ -9,7 +9,7 @@ export function useQuickItemsHandler() {
   const items = useMemo(
     () =>
       products
-        .filter((p) => p.quick)
+        .filter((p) => !p.barcode)
         .map((p) => ({
           id: p.id,
           name: p.name,

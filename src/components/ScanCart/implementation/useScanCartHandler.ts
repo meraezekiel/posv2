@@ -18,7 +18,7 @@ export function useScanCartHandler() {
   const [cameraVisible, setCameraVisible] = useState(true);
   const [areaHeight, setAreaHeight] = useState(0);
   const [openLineId, setOpenLineId] = useState<string | null>(null);
-  const { unknownCode, onDetected, onSimulate, dismissUnknown } = useScanSessionHandler();
+  const { unknownCode, onDetected, dismissUnknown } = useScanSessionHandler();
 
   const onContentLayout = useCallback((e: LayoutChangeEvent) => {
     setAreaHeight(e.nativeEvent.layout.height);
@@ -41,7 +41,6 @@ export function useScanCartHandler() {
     cameraHeight: Math.round((areaHeight || 640) * CAMERA_RATIO),
     onContentLayout,
     onDetected,
-    onSimulate,
     hideCamera: useCallback(() => setCameraVisible(false), []),
     showCamera: useCallback(() => setCameraVisible(true), []),
     // Clearing a cart is easy to regret, so it asks first and offers Hold.
