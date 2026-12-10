@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import RangePicker from '../components/RangePicker'
 import { manilaDateTime, peso } from '../lib/format'
+import { rise } from '../lib/rise'
 import { useRange } from '../lib/useRange'
 import { useSales } from '../lib/useSales'
 import { badgeClass, isStruck } from '../lib/status'
@@ -19,8 +20,8 @@ export default function SalesList() {
   } else {
     body = (
       <ul className="sales">
-        {sales.rows.map((s) => (
-          <li key={s.id}>
+        {sales.rows.map((s, i) => (
+          <li key={s.id} style={rise(Math.min(i, 12) + 1)}>
             <Link to={`/sales/${encodeURIComponent(s.id)}${range.search}`} className="sale-row">
               <span className="sale-no">{s.sale_no}</span>
               <span className="sale-when">{manilaDateTime(s.sold_at)}</span>
@@ -42,6 +43,9 @@ export default function SalesList() {
 
   return (
     <>
+      <header className="hero" style={rise(0)}>
+        <h1>Sales</h1>
+      </header>
       <RangePicker range={range} />
       {body}
     </>

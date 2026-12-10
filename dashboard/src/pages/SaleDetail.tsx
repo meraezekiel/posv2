@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { manilaDateTime, peso } from '../lib/format'
 import { badgeClass } from '../lib/status'
+import { rise } from '../lib/rise'
 import { supabase } from '../lib/supabase'
 import { toSaleRow, type DbSale } from '../lib/mapSale'
 import type { SaleItem, SaleRow } from '../lib/types'
@@ -92,10 +93,12 @@ export default function SaleDetail() {
 
   return (
     <>
-      {back}
-      <h1>Sale {sale.sale_no}</h1>
-      <p><span className={badgeClass(sale.status)}>{sale.status}</span></p>
-      <dl className="facts">
+      <div style={rise(0)}>{back}</div>
+      <header className="hero" style={rise(1)}>
+        <h1>Sale {sale.sale_no}</h1>
+        <span className={badgeClass(sale.status)}>{sale.status}</span>
+      </header>
+      <dl className="facts card" style={rise(2)}>
         <dt>Date</dt><dd>{manilaDateTime(sale.sold_at)}</dd>
         <dt>Method</dt><dd>{sale.method}</dd>
         {sale.method === 'Split' && sale.cash_part !== null && (

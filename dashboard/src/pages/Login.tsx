@@ -24,7 +24,11 @@ export default function Login() {
 
   return (
     <main className="login">
-      <h1>Sales dashboard</h1>
+      <span className="brand login-brand">
+        <span className="brand-mark" aria-hidden="true">P</span>
+        Offline POS
+      </span>
+      <h1>Sign in to your dashboard</h1>
       <form onSubmit={submit}>
         <label>
           Email

@@ -1,10 +1,25 @@
+import type { CSSProperties } from 'react'
+import CountUp from '../components/CountUp'
+import Dial from '../components/Dial'
 import RangePicker from '../components/RangePicker'
 import SalesChart from '../components/SalesChart'
 import { peso } from '../lib/format'
 import { DAY_MS } from '../lib/ranges'
+import { rise } from '../lib/rise'
 import { percentChange, seriesByBucket, summarize, topServices } from '../lib/stats'
 import { useRange } from '../lib/useRange'
 import { useSales } from '../lib/useSales'
+
+const whole = (n: number) => String(Math.round(n))
+
+function greeting(): string {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Manila', hour: 'numeric', hour12: false }).format(new Date()),
+  )
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  return 'Good evening'
+}
 
 function Change({ current, previous }: { current: number; previous: number }) {
   const pct = percentChange(current, previous)
@@ -27,67 +42,109 @@ export default function Overview() {
   const days = Math.round((to.getTime() - from.getTime()) / DAY_MS)
   const bucket = days <= 31 ? 'day' : days <= 120 ? 'week' : 'month'
 
-  let body
+  const head = (
+    <header className="hero" style={rise(0)}>
+      <h1>{greeting()}</h1>
+    </header>
+  )
+
   if (cur.status === 'error' || prev.status === 'error') {
-    body = <p role="alert" className="notice-error">Couldn't load sales. Check your connection and refresh.</p>
-  } else if (cur.status === 'loading' || prev.status === 'loading') {
-    body = <p className="muted">Loading…</p>
-  } else {
-    const a = summarize(cur.rows)
-    const b = summarize(prev.rows)
-    const series = seriesByBucket(cur.rows, from, to, bucket)
-    const top = topServices(cur.rows)
-    body = (
+    return (
       <>
-        <div className="tiles">
-          <div className="tile">
-            <span className="tile-label">Total sales</span>
-            <strong>{peso(a.total)}</strong>
-            <Change current={a.total} previous={b.total} />
-          </div>
-          <div className="tile">
-            <span className="tile-label">Number of sales</span>
-            <strong>{a.count}</strong>
-            <Change current={a.count} previous={b.count} />
-          </div>
-          <div className="tile">
-            <span className="tile-label">Average sale</span>
-            <strong>{peso(a.average)}</strong>
-            <Change current={a.average} previous={b.average} />
-          </div>
-        </div>
-        <SalesChart data={series} />
-        <h2>Top services</h2>
-        {top.length === 0 ? (
-          <p className="muted">No sales in this range.</p>
-        ) : (
-          <table className="top">
-            <thead>
-              <tr>
-                <th>Service</th>
-                <th className="num">Qty</th>
-                <th className="num">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {top.map((t) => (
-                <tr key={t.name}>
-                  <td>{t.name}</td>
-                  <td className="num">{t.qty}</td>
-                  <td className="num">{peso(t.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        {head}
+        <RangePicker range={range} />
+        <p role="alert" className="notice-error">Couldn't load sales. Check your connection and refresh.</p>
+      </>
+    )
+  }
+  if (cur.status === 'loading' || prev.status === 'loading') {
+    return (
+      <>
+        {head}
+        <RangePicker range={range} />
+        <p className="muted">Loading…</p>
       </>
     )
   }
 
+  const a = summarize(cur.rows)
+  const b = summarize(prev.rows)
+  const series = seriesByBucket(cur.rows, from, to, bucket)
+  const top = topServices(cur.rows)
+  const best = series.reduce((m, s) => Math.max(m, s.total), 0)
+  const average = series.length === 0 ? 0 : a.total / series.length
+  const kept = cur.rows.filter((r) => r.status === 'Completed' || r.status === 'Partly refunded').length
+  const voided = cur.rows.filter((r) => r.status === 'Voided').length
+  const refunded = cur.rows.filter((r) => r.status === 'Refunded' || r.status === 'Partly refunded').length
+  const keptScore = cur.rows.length === 0 ? 0 : Math.round((kept / cur.rows.length) * 100)
+  const topMax = top.reduce((m, t) => Math.max(m, t.amount), 0)
+
   return (
     <>
-      <RangePicker range={range} />
-      {body}
+      <header className="hero" style={rise(0)}>
+        <h1>{greeting()}</h1>
+        <ul className="chips-row">
+          <li>
+            <strong><CountUp value={a.total} format={peso} /></strong>
+            <span>Total sales</span>
+          </li>
+          <li>
+            <strong><CountUp value={a.count} format={whole} /></strong>
+            <span>Sales made</span>
+          </li>
+          <li>
+            <strong><CountUp value={a.average} format={peso} /></strong>
+            <span>Average sale</span>
+          </li>
+        </ul>
+      </header>
+
+      <div style={rise(1)}>
+        <RangePicker range={range} />
+      </div>
+
+      <div className="grid">
+        <section className="card dial-card" style={rise(2)}>
+          <h2>Sales kept</h2>
+          <p className="card-sub">Sales that were not voided or refunded</p>
+          <Dial value={keptScore} label="Sales kept" />
+          <dl className="mini">
+            <div><dt>Voided</dt><dd>{voided}</dd></div>
+            <div><dt>Refunded</dt><dd>{refunded}</dd></div>
+            <div><dt>All sales</dt><dd>{cur.rows.length}</dd></div>
+          </dl>
+        </section>
+
+        <section className="card chart-card" style={rise(3)}>
+          <h2>Your sales</h2>
+          <p className="card-sub">Per {bucket}, latest highlighted</p>
+          <dl className="stats">
+            <div><dt>Total</dt><dd>{peso(a.total)}</dd></div>
+            <div><dt>Average per {bucket}</dt><dd>{peso(average)}</dd></div>
+            <div><dt>Best {bucket}</dt><dd>{peso(best)}</dd></div>
+            <div><dt>Change</dt><dd><Change current={a.total} previous={b.total} /></dd></div>
+          </dl>
+          <SalesChart data={series} />
+        </section>
+
+        <section className="card top-card" style={rise(4)}>
+          <h2>Top items</h2>
+          {top.length === 0 ? (
+            <p className="muted">No sales in this range.</p>
+          ) : (
+            <ol className="top-list">
+              {top.map((t, i) => (
+                <li key={t.name} style={{ '--i': i, '--w': topMax === 0 ? 0 : t.amount / topMax } as CSSProperties}>
+                  <span className="top-name">{t.name}</span>
+                  <span className="top-qty">{t.qty} sold</span>
+                  <strong className="top-amount">{peso(t.amount)}</strong>
+                  <span className="top-bar" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
     </>
   )
 }
