@@ -13,8 +13,9 @@ const CAMERA_RATIO = 0.42;
 
 export function useScanCartHandler() {
   const router = useRouter();
-  const { cart, count, clearCart, holdCart, showGlobalToast, todayClose } = usePosStore();
+  const { cart, count, clearCart, holdCart, showGlobalToast, todayClose, role } = usePosStore();
   const { askConfirm } = useUiStore();
+  const [cashOutOpen, setCashOutOpen] = useState(false);
   const [cameraVisible, setCameraVisible] = useState(true);
   const [areaHeight, setAreaHeight] = useState(0);
   const [openLineId, setOpenLineId] = useState<string | null>(null);
@@ -58,6 +59,17 @@ export function useScanCartHandler() {
         holdCart() ? 'Sale held — serve the next customer' : 'Nothing in the cart to hold',
       );
     }, [holdCart, showGlobalToast]),
+    /** Owner only: a cashier never sees the button. */
+    canCashOut: role === 'owner',
+    askCashOut: useCallback(() => {
+      if (todayClose) {
+        showGlobalToast('Today is closed — nothing more can be taken out');
+        return;
+      }
+      setCashOutOpen(true);
+    }, [showGlobalToast, todayClose]),
+    cashOutOpen,
+    closeCashOut: useCallback(() => setCashOutOpen(false), []),
     unknownCode,
     addUnknownAsNew,
     dismissUnknown,

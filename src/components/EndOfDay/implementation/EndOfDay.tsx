@@ -3,9 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 
 import { color, font, radius, tabularNums } from '@/theme/tokens';
 
+import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { GlobalToast } from '../../GlobalToast/implementation/GlobalToast';
-import { PinSheet } from '../../PinSheet/implementation/PinSheet';
-import { CashOutSheet } from '../CashOutSheet/implementation/CashOutSheet';
 import { useEndOfDayHandler } from './useEndOfDayHandler';
 
 /** Cash count: starting float against today's cash sales, then close the day. */
@@ -31,13 +30,8 @@ export function EndOfDay() {
     cashOutRows,
     askCashOut,
     askVoid,
-    pinPurpose,
-    cancelPin,
-    onPinSuccess,
-    sheetOpen,
-    closeSheet,
-    saveCashOut,
-    available,
+    cashOutOpen,
+    closeCashOut,
     needsReason,
     reasons,
     reason,
@@ -185,8 +179,7 @@ export function EndOfDay() {
       </ScrollView>
 
       <GlobalToast />
-      <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
-      {sheetOpen ? <CashOutSheet available={available} onCancel={closeSheet} onSave={saveCashOut} /> : null}
+      {cashOutOpen ? <CashOutFlow onClose={closeCashOut} /> : null}
 
       <View style={styles.footer}>
         <Pressable

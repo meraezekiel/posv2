@@ -1,37 +1,18 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
-import { CashOutReason, cashOutTotal, todaysCashOutLog, todaysCashOuts } from '@/domain/cashout';
 import { money } from '@/domain/catalog';
 import { VARIANCE_REASONS, VarianceReason } from '@/domain/dayclose';
-import { SaleRecord, clockLabel, daysAgo, keyLabel, keyToMs } from '@/domain/sales';
+import { drawerCash } from '@/domain/drawer';
+import { clockLabel, daysAgo, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
+import { useDrawer } from '@/store/use-drawer';
 import { color } from '@/theme/tokens';
-
-import type { PinPurpose } from '../../PinSheet/implementation/PinSheet';
-
-/**
- * Cash that went into the drawer: cash sales in full, plus the cash half of a
- * split. Refunds hand cash back, so the split's cash half never exceeds what's left.
- */
-function drawerCash(sales: SaleRecord[], saleAmount: (sale: SaleRecord) => number): number {
-  return sales.reduce(
-    (n, s) =>
-      n +
-      (s.method === 'Cash'
-        ? saleAmount(s)
-        : s.method === 'Split'
-          ? Math.min(s.cashPart ?? 0, saleAmount(s))
-          : 0),
-    0,
-  );
-}
 
 export function useEndOfDayHandler() {
   const router = useRouter();
   const {
-    sales,
     saleAmount,
     today,
     role,
@@ -42,45 +23,19 @@ export function useEndOfDayHandler() {
     setEodActual,
     todayClose,
     closeDay,
-    utangPayments,
-    cashOuts,
-    recordCashOut,
     voidCashOut,
     showGlobalToast,
   } = usePosStore();
   const { askConfirm } = useUiStore();
+  // Cash, utang payments and cash outs for today, shared with the Cash out button.
+  const { todaysSales, utangToday, cashToday, outToday, outLog } = useDrawer();
 
-  const [pinPurpose, setPinPurpose] = useState<PinPurpose>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [cashOutOpen, setCashOutOpen] = useState(false);
   const [reason, setReason] = useState<VarianceReason | null>(null);
   const [varianceNote, setVarianceNote] = useState('');
 
   const isOwner = role === 'owner';
   const closed = !!todayClose;
-
-  // Today's completed sales, from their own timestamps; `today` rolls over at midnight.
-  const todaysSales = useMemo(
-    () => sales.filter((s) => s.status === 'Completed' && daysAgo(s.at, today) === 0),
-    [sales, today],
-  );
-
-  /** Utang paid back today is cash in the drawer too. */
-  const utangToday = useMemo(
-    () =>
-      utangPayments
-        .filter((p) => daysAgo(p.at, today) === 0 && (!todayClose || p.at <= todayClose.closedAt))
-        .reduce((n, p) => n + p.amount, 0),
-    [today, todayClose, utangPayments],
-  );
-
-  const cashToday = useMemo(
-    () => drawerCash(todaysSales, saleAmount) + utangToday,
-    [saleAmount, todaysSales, utangToday],
-  );
-
-  /** Cash the owner took out today; voided entries stay on the list but stop counting. */
-  const outToday = useMemo(() => cashOutTotal(todaysCashOuts(cashOuts, today)), [cashOuts, today]);
-  const outLog = useMemo(() => todaysCashOutLog(cashOuts, today), [cashOuts, today]);
 
   /** Sales rung up after the day was closed — on today's list, but not in its count. */
   const afterClose = useMemo(
@@ -147,22 +102,8 @@ export function useEndOfDayHandler() {
       showGlobalToast('Cashiers can’t do this — ask the owner');
       return;
     }
-    setPinPurpose('cashout');
+    setCashOutOpen(true);
   }, [closed, isOwner, showGlobalToast]);
-
-  const onPinSuccess = useCallback(() => {
-    setPinPurpose(null);
-    setSheetOpen(true);
-  }, []);
-
-  const saveCashOut = useCallback(
-    (amount: number, reason: CashOutReason, note: string) => {
-      recordCashOut(amount, reason, note);
-      setSheetOpen(false);
-      showGlobalToast(`Cash out recorded · ${money(amount)} · ${reason}`);
-    },
-    [recordCashOut, showGlobalToast],
-  );
 
   const askVoid = useCallback(
     (id: string) => {
@@ -246,12 +187,7 @@ export function useEndOfDayHandler() {
     cashOutRows,
     askCashOut,
     askVoid,
-    pinPurpose,
-    cancelPin: useCallback(() => setPinPurpose(null), []),
-    onPinSuccess,
-    sheetOpen,
-    closeSheet: useCallback(() => setSheetOpen(false), []),
-    saveCashOut,
-    available: expected,
+    cashOutOpen,
+    closeCashOut: useCallback(() => setCashOutOpen(false), []),
   };
 }

@@ -7,6 +7,7 @@ import { customerBalances } from '@/domain/customers';
 import { shareTextFile } from '@/domain/output';
 import { dayKey, keyLabel, keyToMs } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
+import { useDrawer } from '@/store/use-drawer';
 
 import { useReportTotalsHandler } from './handler/useReportTotalsHandler';
 
@@ -33,6 +34,7 @@ export function useReportsHandler() {
     productName,
     today,
   } = usePosStore();
+  const { outToday } = useDrawer();
   const [range, setRange] = useState('Today');
   /** The custom range, once one has been picked. */
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
@@ -122,6 +124,9 @@ export function useReportsHandler() {
       ? `${owing.length} ${owing.length === 1 ? 'customer' : 'customers'} with a balance`
       : 'Nobody owes the store',
     goUtang: useCallback(() => router.push('/reports/utang'), [router]),
+    /** Cash the owner took out of the drawer today; empty until there is one. */
+    cashOutToday: outToday > 0 ? `−${money(outToday)}` : '',
+    goCashOuts: useCallback(() => router.push('/reports/cash-outs'), [router]),
     eodCta: dayClosed ? 'Day closed · view summary' : 'End of day · cash count',
     goEod: useCallback(() => router.push('/reports/end-of-day'), [router]),
     exportCsv: () => void exportCsv(),

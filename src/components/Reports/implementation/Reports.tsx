@@ -24,6 +24,8 @@ export function Reports() {
     utangOwed,
     utangSub,
     goUtang,
+    cashOutToday,
+    goCashOuts,
     eodCta,
     goEod,
     exportCsv,
@@ -85,6 +87,15 @@ export function Reports() {
             <Text style={styles.listDetail}>{utangSub}</Text>
           </View>
           <Text style={styles.utangGo}>View tabs ›</Text>
+        </Pressable>
+
+        <Text style={styles.sectionTitle}>Cash out</Text>
+        <Pressable onPress={goCashOuts} accessibilityRole="button" accessibilityLabel="Open Cash out history" style={styles.utang}>
+          <View style={styles.listText}>
+            <Text style={styles.utangValue}>{cashOutToday || '₱0.00'}</Text>
+            <Text style={styles.listDetail}>Taken from the drawer today. It is counted at end of day.</Text>
+          </View>
+          <Text style={styles.utangGo}>History ›</Text>
         </Pressable>
 
         <Text style={styles.sectionTitle}>Low stock · {lowCount}</Text>
