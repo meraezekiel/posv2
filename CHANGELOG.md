@@ -3,6 +3,56 @@
 History of what has been built, so a later session can pick up where the last one stopped.
 Newest first. Dates are when the work was done.
 
+## 2026-12-10 / 11 — Cash out, audit trail, light and dark mode
+
+Branch `feature/cash-out-integrity`, PR #1. Run the three new Supabase migrations in order:
+`20261210120000_cash_outs`, `20261210140000_cash_out_integrity`,
+`20261211090000_cash_out_current_matches_trail`.
+
+### Added
+
+- **Cash out from Sell.** An owner-only button opens the PIN, then the form (the same flow as
+  End of Day). A chip on Sell shows today's total and opens Sell's own Cash out history.
+  Reports shows today's cash out and the full history by day, voided entries marked.
+- **Audit trail for every cash out.** Each step (recorded, edited, voided) keeps who and when.
+  An edit needs the owner PIN and a reason and keeps the original; a void needs the PIN again.
+  Everyone can see cash outs and their trail; only the owner can change today's.
+- **`cash_outs` table and a dashboard Cash out page.** Add and update only, no delete. The server
+  refuses a row whose amount, time, reason, note or status doesn't match its trail, keeps who
+  and when fixed, keeps a void final, and stamps when it received each step. Every refusal
+  says "audit trail", so the phone reports it instead of retrying.
+- **Sync gaps are shown, not hidden.** A cash out that hasn't reached the dashboard is counted on
+  Settings, Reports and the history screen, offline or refused, and the count clears on
+  sign-out. Cash outs upload first and after 0.8 s. The phone sends its cash out ids, so the
+  dashboard checks each one arrived and flags a phone clock that is ahead or a step that
+  arrived hours late.
+- **Amount read-back.** "Take out ₱X?" before saving, with an extra warning at ₱10,000 or more,
+  or over what the drawer should hold. A double tap or identical entry within 3 s is kept once.
+- **Light and dark mode** in the web dashboard's colours. The app follows the phone's setting
+  and switches live. Screens read colours through `useColors` / `makeStyles`
+  (`src/theme/theme.ts`); palettes are in `src/theme/tokens.ts`.
+- **Unique barcodes.** The product form blocks a duplicate and names the product that has it;
+  Generate makes a new one.
+- `.env.example` for the Supabase and dashboard settings.
+
+### Fixed
+
+- Each sale stacked another Sell screen; new sale now goes back to the existing one.
+- Cash outs are rounded to centavos.
+- Wrong owner-PIN tries and the 30-second lock now survive cancelling the PIN sheet.
+- Reports could get stuck on Cash out history; it now always has its overview underneath.
+- Dashboard cash out pages are ordered by time and id, so pages can't repeat or skip rows.
+- The package.json shortcuts moved to `scripts/*.cmd`: changing package.json scripts changes the
+  EAS runtime version, and installed APKs then ignore updates.
+
+### Checked
+
+Tested on the P80 in Expo Go and on the dashboard side by side with a test account: the server
+refusing tampered rows, a refused edit shown on the phone while later cash outs still sync,
+the per-id dashboard check, and the warning clearing on sign-out. Not tested on the device: the
+warning while offline (needs the P80 on USB to turn Wi-Fi off), pages past 1,000 rows. Expo Go
+keeps the status bar strip black, so its light-mode colour needs a real build to check.
+
 ## 2026-09-19 — Images, persistence, VAT fix
 
 ### Added
@@ -89,22 +139,20 @@ from the Nocturne export.
 
 ## Known gaps
 
-- **Receipts are not real.** Print and share show toasts; the store logo is stored but not
-  printed anywhere.
-- **"Restore from a backup" is a simulation** — it warns and spins but restores nothing. Only
-  "Back up now" and "Start fresh" touch real storage.
+Rechecked 2026-12-11.
+
 - **Real barcode scanning is unverified.** The scanner is wired to expo-camera
   (EAN-13/8, UPC, Code128, QR, 1.5 s duplicate guard, torch), but every test used the
   tap-to-simulate path — no physical barcode has been scanned yet.
 - **Store profile and Tax and currency in More reopen onboarding** (the prototype's own
   behaviour), so editing them means stepping through setup again.
-- **Category counts are placeholders** — products carry no category field yet.
-- **No linter.** `npm run lint` fails because eslint is not installed, so the dependency-array
-  bug above had nothing catching it. Installing `eslint` + `eslint-config-expo` is the cheapest
-  next safeguard.
-- **No tests.** Verification so far has been manual, driving the phone over adb.
+- **The app has no automated tests.** Checks are `npx tsc --noEmit`, `npm run lint` (compare
+  the problem count before and after) and driving the phone over adb. The dashboard has vitest.
 - Sales history is one JSON blob; fine for a sari-sari store's volume, but SQLite is the move if
   it ever grows to tens of thousands of sales.
+- Done since the September list: receipts print and share through the phone's print service
+  with the store logo, restore from a backup works, products carry a category with real
+  counts, and eslint is installed.
 
 ## Conventions
 
