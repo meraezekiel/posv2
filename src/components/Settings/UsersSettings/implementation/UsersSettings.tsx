@@ -1,13 +1,15 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { UserForm } from '../UserForm/implementation/UserForm';
 import { useUsersSettingsHandler } from './useUsersSettingsHandler';
 
 /** The people on the counter and what a cashier may not touch. */
 export function UsersSettings() {
+  const styles = useStyles();
   const { users, form, openAdd, closeForm } = useUsersSettingsHandler();
 
   return (
@@ -52,7 +54,7 @@ export function UsersSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -106,4 +108,4 @@ const styles = StyleSheet.create({
     borderColor: color.accentLine,
   },
   noteText: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 19, color: color.textDim },
-});
+}));

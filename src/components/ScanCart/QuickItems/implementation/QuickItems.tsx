@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useQuickItemsHandler } from './useQuickItemsHandler';
 
 /** Grid of favourite, no-barcode items — shown when the camera is hidden. */
 export function QuickItems() {
+  const styles = useStyles();
   const { items } = useQuickItemsHandler();
   if (!items.length) return null;
 
@@ -32,7 +34,7 @@ export function QuickItems() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   wrap: { paddingTop: 12, paddingHorizontal: 14, paddingBottom: 6 },
   heading: {
     fontFamily: font.semibold,
@@ -56,5 +58,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   name: { fontFamily: font.medium, fontSize: 12, color: color.text },
-  price: { fontFamily: font.regular, fontSize: 11, color: '#9690c9', marginTop: 3 },
-});
+  price: { fontFamily: font.regular, fontSize: 11, color: color.accentSoft, marginTop: 3 },
+}));

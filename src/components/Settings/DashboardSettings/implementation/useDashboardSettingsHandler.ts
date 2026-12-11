@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import { plural } from '@/domain/catalog';
 import { useCloudSync } from '@/cloud/cloud-sync';
+import { cashOutSyncNote } from '@/cloud/cash-out-note';
 import { clockLabel, dateLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
@@ -54,7 +55,8 @@ export function useDashboardSettingsHandler() {
   }, [canReset, cloud, email]);
 
   const pending = cloud.pending;
-  const statusLine =
+  const cashOutNote = cashOutSyncNote(cloud.cashOutsBehind, cloud.cashOutIssue);
+  const baseStatus =
     cloud.status === 'syncing'
       ? 'Sending the latest sales and stock…'
       : cloud.status === 'synced' && cloud.lastSyncedAt
@@ -64,6 +66,8 @@ export function useDashboardSettingsHandler() {
           : cloud.status === 'error'
             ? `Couldn’t send: ${cloud.error ?? 'unknown problem'}. It tries again every minute.`
             : '';
+  // A gap in the cash out record is said out loud, never folded into "up to date".
+  const statusLine = cashOutNote ? `${baseStatus}${baseStatus ? ' ' : ''}${cashOutNote}` : baseStatus;
 
   return {
     view:
@@ -90,12 +94,14 @@ export function useDashboardSettingsHandler() {
 
     accountEmail: cloud.email ?? '',
     statusLine,
-    problem: cloud.status === 'error' || cloud.status === 'offline',
+    problem: cloud.status === 'error' || cloud.status === 'offline' || !!cashOutNote,
     syncNow: cloud.syncNow,
     syncState:
       cloud.status === 'syncing' || cloud.status === 'offline' || cloud.status === 'error'
         ? cloud.status
-        : ('synced' as const),
+        : cashOutNote
+          ? ('error' as const)
+          : ('synced' as const),
 
     pendingLine: pending
       ? `${pending.storeName ? `${pending.storeName} · ` : ''}${plural(pending.products, 'product')} · ${plural(pending.sales, 'sale')}${

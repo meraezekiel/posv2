@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, font } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font } from '@/theme/tokens';
 
 import { TabIcon } from '../TabIcon/implementation/TabIcon';
 import { PosTabBarProps, usePosTabBarHandler } from './usePosTabBarHandler';
@@ -12,6 +13,8 @@ import { PosTabBarProps, usePosTabBarHandler } from './usePosTabBarHandler';
  * they are not part of Phase 1 and only raise a toast.
  */
 export function PosTabBar(props: PosTabBarProps) {
+  const color = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { tabs } = usePosTabBarHandler(props);
 
@@ -21,7 +24,7 @@ export function PosTabBar(props: PosTabBarProps) {
         <Pressable
           key={tab.key}
           onPress={tab.onPress}
-          android_ripple={{ color: 'rgba(181,171,252,0.12)' }}
+          android_ripple={{ color: color.ripple }}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab.active }}
           accessibilityLabel={tab.label}
@@ -34,7 +37,7 @@ export function PosTabBar(props: PosTabBarProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   bar: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -54,4 +57,4 @@ const styles = StyleSheet.create({
   },
   tabActive: { borderTopWidth: 2, borderTopColor: color.accent },
   label: { fontFamily: font.medium, fontSize: 10 },
-});
+}));

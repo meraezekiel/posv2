@@ -1,12 +1,14 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useWhatsNewHandler } from './useWhatsNewHandler';
 
 /** A one-time note listing what the latest update added. */
 export function WhatsNew() {
+  const styles = useStyles();
   const { visible, release, dismiss } = useWhatsNewHandler();
 
   return (
@@ -31,7 +33,7 @@ export function WhatsNew() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -65,4 +67,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   buttonText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
-});
+}));

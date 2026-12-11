@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useChargeBarHandler } from './useChargeBarHandler';
 
 /** Sticky footer: item count, VAT line, total and the Charge button. */
 export function ChargeBar() {
+  const styles = useStyles();
   const { countLabel, vatLine, totalLabel, enabled, charge } = useChargeBarHandler();
 
   return (
@@ -31,7 +33,7 @@ export function ChargeBar() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   bar: {
     paddingTop: 10,
     paddingHorizontal: 12,
@@ -60,4 +62,4 @@ const styles = StyleSheet.create({
   buttonOff: { backgroundColor: 'transparent', borderColor: color.line, opacity: 0.7 },
   buttonText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   buttonTextOff: { color: color.lineStrong },
-});
+}));

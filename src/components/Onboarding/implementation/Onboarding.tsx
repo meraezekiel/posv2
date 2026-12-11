@@ -1,15 +1,18 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { ImageField } from '@/components/ImageField/implementation/ImageField';
 import { PinPad } from '@/components/PinPad/implementation/PinPad';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useOnboardingHandler } from './useOnboardingHandler';
 
 /** First-run setup: welcome, store, tax, owner PIN, camera, first products. */
 export function Onboarding() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     dots,
     kicker,
@@ -181,7 +184,7 @@ export function Onboarding() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   dotsRow: { flexDirection: 'row', gap: 4, paddingTop: 12, paddingHorizontal: 14 },
   dot: { flex: 1, height: 3, borderRadius: 2, backgroundColor: color.line },
@@ -194,7 +197,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 1.15,
     textTransform: 'uppercase',
-    color: '#9690c9',
+    color: color.accentSoft,
     marginBottom: 10,
   },
   title: { fontFamily: font.medium, fontSize: 20, lineHeight: 25, color: color.text, marginBottom: 8 },
@@ -327,7 +330,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   tertiaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textDim },
 
   footer: {
@@ -360,4 +363,4 @@ const styles = StyleSheet.create({
   nextOff: { borderColor: color.line, opacity: 0.7 },
   nextText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   nextTextOff: { color: color.lineStrong },
-});
+}));

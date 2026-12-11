@@ -1,7 +1,8 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useDateRangeSheetHandler } from './useDateRangeSheetHandler';
 
@@ -24,6 +25,7 @@ export function DateRangeSheet({ visible, onCancel, ...props }: DateRangeSheetPr
 }
 
 function Sheet({ onCancel, ...props }: Omit<DateRangeSheetProps, 'visible'>) {
+  const styles = useStyles();
   const { title, weekdays, cells, prevMonth, nextMonth, canNext, summary, canApply, apply } =
     useDateRangeSheetHandler(props);
 
@@ -99,7 +101,7 @@ function Sheet({ onCancel, ...props }: Omit<DateRangeSheetProps, 'visible'>) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -170,4 +172,4 @@ const styles = StyleSheet.create({
   },
   primaryText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
   off: { opacity: 0.45 },
-});
+}));

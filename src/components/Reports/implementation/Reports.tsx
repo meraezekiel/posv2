@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { DateRangeSheet } from '../DateRangeSheet/implementation/DateRangeSheet';
 import { useReportsHandler } from './useReportsHandler';
 
 /** Today at a glance, best sellers, payment split, low stock, end-of-day. */
 export function Reports() {
+  const styles = useStyles();
   const {
     ranges,
     range,
@@ -24,6 +26,9 @@ export function Reports() {
     utangOwed,
     utangSub,
     goUtang,
+    cashOutToday,
+    cashOutSyncNote,
+    goCashOuts,
     eodCta,
     goEod,
     exportCsv,
@@ -87,6 +92,16 @@ export function Reports() {
           <Text style={styles.utangGo}>View tabs ›</Text>
         </Pressable>
 
+        <Text style={styles.sectionTitle}>Cash out</Text>
+        <Pressable onPress={goCashOuts} accessibilityRole="button" accessibilityLabel="Open Cash out history" style={styles.utang}>
+          <View style={styles.listText}>
+            <Text style={styles.utangValue}>{cashOutToday || '₱0.00'}</Text>
+            <Text style={styles.listDetail}>Taken from the drawer today. It is counted at end of day.</Text>
+          </View>
+          <Text style={styles.utangGo}>History ›</Text>
+        </Pressable>
+        {cashOutSyncNote ? <Text style={styles.syncWarn}>{cashOutSyncNote}</Text> : null}
+
         <Text style={styles.sectionTitle}>Low stock · {lowCount}</Text>
         {lowList.map((row) => (
           <View key={row.name} style={styles.listRow}>
@@ -118,7 +133,7 @@ export function Reports() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -144,7 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 1.15,
     textTransform: 'uppercase',
-    color: '#9690c9',
+    color: color.accentSoft,
     marginBottom: 9,
   },
   heroTotal: { fontFamily: font.medium, fontSize: 28, color: color.text, marginBottom: 12, ...tabularNums },
@@ -192,6 +207,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.surfaceSunken,
   },
   utangValue: { fontFamily: font.medium, fontSize: 18, color: color.text, ...tabularNums },
+  syncWarn: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.accentPale, marginTop: 8 },
   utangGo: { fontFamily: font.medium, fontSize: 12.5, color: color.accentPale },
   listValue: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted, ...tabularNums },
   lowValue: { fontFamily: font.medium, fontSize: 12, color: color.accentPale, ...tabularNums },
@@ -214,6 +230,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   off: { opacity: 0.5 },
-});
+}));

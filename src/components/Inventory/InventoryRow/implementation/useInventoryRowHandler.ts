@@ -2,9 +2,10 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 
 import type { Product } from '@/domain/catalog';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export function useInventoryRowHandler(product: Product) {
+  const color = useColors();
   const router = useRouter();
 
   const open = useCallback(

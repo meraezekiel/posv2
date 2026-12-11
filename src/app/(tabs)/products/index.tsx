@@ -1,11 +1,11 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProductList } from '@/components/ProductList/implementation/ProductList';
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 export default function ProductsScreen() {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <ProductList />
@@ -13,4 +13,4 @@ export default function ProductsScreen() {
   );
 }
 
-const styles = StyleSheet.create({ safe: { flex: 1, backgroundColor: color.bg } });
+const useStyles = makeStyles((color) => ({ safe: { flex: 1, backgroundColor: color.bg } }));

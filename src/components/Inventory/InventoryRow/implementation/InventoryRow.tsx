@@ -1,8 +1,9 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Product } from '@/domain/catalog';
-import { color, font, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, tabularNums } from '@/theme/tokens';
 
 import { useInventoryRowHandler } from './useInventoryRowHandler';
 
@@ -12,6 +13,7 @@ type InventoryRowProps = {
 
 /** Stock line with its LOW / OUT badge and the two stock actions. */
 export function InventoryRow({ product }: InventoryRowProps) {
+  const styles = useStyles();
   const { stockLine, stockColor, badge, stockIn, adjust } = useInventoryRowHandler(product);
 
   return (
@@ -47,7 +49,7 @@ export function InventoryRow({ product }: InventoryRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,4 +92,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   secondaryText: { fontFamily: font.medium, fontSize: 12, color: color.textDim },
-});
+}));

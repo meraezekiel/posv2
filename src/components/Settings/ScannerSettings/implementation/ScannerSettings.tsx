@@ -1,14 +1,16 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { ToggleSwitch } from '@/components/ToggleSwitch/implementation/ToggleSwitch';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useScannerSettingsHandler } from './useScannerSettingsHandler';
 
 /** Scan feedback, default scan mode and Bluetooth scanner pairing. */
 export function ScannerSettings() {
+  const styles = useStyles();
   const { toggles, modeOptions, mode, setMode, pair } = useScannerSettingsHandler();
 
   return (
@@ -38,7 +40,7 @@ export function ScannerSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   label: { fontFamily: font.regular, fontSize: 11.5, color: color.textDim, marginTop: 16, marginBottom: 7 },
   modeRow: { marginBottom: 16 },
   primary: {
@@ -51,4 +53,4 @@ const styles = StyleSheet.create({
   },
   primaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
   hint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 10 },
-});
+}));

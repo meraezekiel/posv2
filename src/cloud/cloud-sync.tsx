@@ -4,11 +4,13 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { usePosStore } from '@/store/pos-store';
 
 import { cloudConfigured, supabase } from './client';
-import { productRow, saleRow } from './rows';
-import { SyncMemo, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
+import { cashOutRow, productRow, saleRow } from './rows';
+import { CashOutIssue, SyncMemo, cashOutsNotSent, clearMemo, isOffline, loadMemo, pushAll, remoteSummary } from './sync';
 
 /** How long after the last change a sync starts, so a burst of scans sends once. */
 const DEBOUNCE_MS = 3000;
+/** A cash out is audit data, so it leaves the phone quicker. */
+const CASH_OUT_DEBOUNCE_MS = 800;
 /** How often a failed or offline sync tries again. */
 const RETRY_MS = 60000;
 
@@ -28,6 +30,9 @@ type CloudSync = {
   email: string | null;
   lastSyncedAt: number | null;
   error: string | null;
+  /** Cash outs the dashboard hasn't received after the last sync, and why. Never hidden. */
+  cashOutsBehind: number;
+  cashOutIssue: CashOutIssue;
   /** What is already online, while the owner decides whether to replace it. */
   pending: RemoteSummary | null;
   signIn: (email: string, password: string) => Promise<string | null>;
@@ -54,13 +59,15 @@ function readable(error: unknown): string {
 }
 
 export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
-  const { products, sales, store, vatEnabled, saleAmount, itemPrice, productName, hydrated } = usePosStore();
+  const { products, sales, cashOuts, store, vatEnabled, saleAmount, itemPrice, productName, hydrated } = usePosStore();
 
   const [session, setSession] = useState<Session | null>(null);
   const [status, setStatus] = useState<CloudStatus>(cloudConfigured ? 'signed-out' : 'unavailable');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<RemoteSummary | null>(null);
+  const [cashOutsBehind, setCashOutsBehind] = useState(0);
+  const [cashOutIssue, setCashOutIssue] = useState<CashOutIssue>(null);
   /** Set once this phone may write to the signed-in account. */
   const [linked, setLinked] = useState(false);
   const [tick, setTick] = useState(0);
@@ -68,6 +75,11 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const memo = useRef<SyncMemo | null>(null);
   const running = useRef(false);
   const again = useRef(false);
+  const lastCashSig = useRef('');
+  /** A cash out changed and hasn't gone out yet: keep the short delay until a sync starts. */
+  const cashPending = useRef(false);
+  /** Cash outs last confirmed online, kept even when the rest of a sync fails. */
+  const cashSent = useRef<Record<string, string> | null>(null);
 
   // Restore the saved session on launch and follow sign-in / sign-out.
   useEffect(() => {
@@ -88,11 +100,16 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       setLinked(false);
       setPending(null);
       setStatus('signed-out');
+      // Nothing is syncing now, so there is no gap to warn about.
+      cashSent.current = null;
+      setCashOutsBehind(0);
+      setCashOutIssue(null);
       return;
     }
     let cancelled = false;
     (async () => {
       memo.current = await loadMemo();
+      cashSent.current = memo.current?.userId === session.user.id ? (memo.current.cashOuts ?? {}) : {};
       if (memo.current?.userId === session.user.id) {
         if (!cancelled) {
           setLinked(true);
@@ -127,8 +144,9 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       vatEnabled,
       products: products.map(productRow),
       sales: sales.map((s) => saleRow(s, saleAmount(s), itemPrice, (i) => i.name || productName(i.pid))),
+      cashOuts: cashOuts.map(cashOutRow),
     }),
-    [itemPrice, productName, products, saleAmount, sales, store.name, vatEnabled],
+    [cashOuts, itemPrice, productName, products, saleAmount, sales, store.name, vatEnabled],
   );
   const latest = useRef(rows);
   useEffect(() => {
@@ -146,7 +164,14 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     try {
       do {
         again.current = false;
-        memo.current = await pushAll(session.user.id, latest.current, memo.current);
+        cashPending.current = false;
+        const result = await pushAll(session.user.id, latest.current, memo.current, (pushed) => {
+          // Known as soon as cash outs are sent, before products and sales.
+          cashSent.current = pushed.sent;
+          setCashOutsBehind(pushed.behind);
+          setCashOutIssue(pushed.issue);
+        });
+        memo.current = result.memo;
       } while (again.current);
       setLastSyncedAt(Date.now());
       setError(null);
@@ -154,6 +179,10 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setError(readable(e));
       setStatus(isOffline(e) ? 'offline' : 'error');
+      // Offline or failing: still say how many cash outs are only on this phone.
+      const behind = cashOutsNotSent(latest.current.cashOuts, cashSent.current ?? memo.current?.cashOuts);
+      setCashOutsBehind(behind);
+      if (!behind) setCashOutIssue(null);
     } finally {
       running.current = false;
     }
@@ -162,7 +191,12 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   // Sync shortly after any change, once linked.
   useEffect(() => {
     if (!hydrated || !session || !linked) return;
-    const timer = setTimeout(() => void run(), DEBOUNCE_MS);
+    // A new or changed cash out goes out fast; everything else waits out the burst.
+    const cashSig = rows.cashOuts.map((c) => c.id + c.status + c.events.length).join();
+    if (lastCashSig.current !== cashSig) cashPending.current = true;
+    lastCashSig.current = cashSig;
+    // Stays short until a sync actually starts, even if other changes restart the timer.
+    const timer = setTimeout(() => void run(), cashPending.current ? CASH_OUT_DEBOUNCE_MS : DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [hydrated, linked, rows, run, session, tick]);
 
@@ -196,8 +230,11 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     await clearMemo();
     memo.current = null;
+    cashSent.current = null;
     setLastSyncedAt(null);
     setError(null);
+    setCashOutsBehind(0);
+    setCashOutIssue(null);
     await supabase?.auth.signOut();
   }, []);
 
@@ -207,6 +244,8 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       email: session?.user.email ?? null,
       lastSyncedAt,
       error,
+      cashOutsBehind,
+      cashOutIssue,
       pending,
       signIn,
       signUp,
@@ -219,7 +258,7 @@ export function CloudSyncProvider({ children }: { children: React.ReactNode }) {
       signOut,
       syncNow: () => setTick((n) => n + 1),
     }),
-    [error, lastSyncedAt, pending, resetPassword, session, signIn, signOut, signUp, status],
+    [cashOutIssue, cashOutsBehind, error, lastSyncedAt, pending, resetPassword, session, signIn, signOut, signUp, status],
   );
 
   return <CloudSyncContext.Provider value={value}>{children}</CloudSyncContext.Provider>;

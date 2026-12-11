@@ -1,13 +1,15 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useRefundSaleHandler } from './useRefundSaleHandler';
 
 /** Partial or full refund: pick the items going back on the shelf, give a reason. */
 export function RefundSale() {
+  const styles = useStyles();
   const {
     cancel,
     saleNo,
@@ -89,7 +91,7 @@ export function RefundSale() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -177,4 +179,4 @@ const styles = StyleSheet.create({
   refundOff: { borderColor: color.line, opacity: 0.7 },
   refundText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   refundTextOff: { color: color.lineStrong },
-});
+}));

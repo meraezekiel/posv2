@@ -2,10 +2,13 @@ import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { LayoutChangeEvent } from 'react-native';
 
+import { money } from '@/domain/catalog';
 import { clockLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
 import { useUiStore } from '@/store/ui-store';
+import { useDrawer } from '@/store/use-drawer';
 
+import { useCashOutActions } from '../../CashOutFlow/implementation/useCashOutActions';
 import { useScanSessionHandler } from './handler/useScanSessionHandler';
 
 /** Share of the Sell area the viewfinder takes, per the design brief (35–45%). */
@@ -13,7 +16,9 @@ const CAMERA_RATIO = 0.42;
 
 export function useScanCartHandler() {
   const router = useRouter();
-  const { cart, count, clearCart, holdCart, showGlobalToast, todayClose } = usePosStore();
+  const { cart, count, clearCart, holdCart, showGlobalToast, todayClose, role } = usePosStore();
+  const { outToday } = useDrawer();
+  const cashOut = useCashOutActions();
   const { askConfirm } = useUiStore();
   const [cameraVisible, setCameraVisible] = useState(true);
   const [areaHeight, setAreaHeight] = useState(0);
@@ -58,6 +63,15 @@ export function useScanCartHandler() {
         holdCart() ? 'Sale held — serve the next customer' : 'Nothing in the cart to hold',
       );
     }, [holdCart, showGlobalToast]),
+    /** Owner only: a cashier never sees the button. */
+    canCashOut: role === 'owner',
+    askCashOut: cashOut.startNew,
+    cashOutFlow: cashOut.flow,
+    closeCashOut: cashOut.close,
+    /** Shown to everyone, cashiers included, the moment a cash out is recorded. */
+    cashOutChip: outToday > 0 ? `Cash out today · ${money(outToday)}` : '',
+    // The Sell stack's own copy, so Back returns here and the Reports tab is left alone.
+    openCashOuts: useCallback(() => router.push('/sell/cash-outs'), [router]),
     unknownCode,
     addUnknownAsNew,
     dismissUnknown,

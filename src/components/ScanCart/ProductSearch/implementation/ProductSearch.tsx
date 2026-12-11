@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useProductSearchHandler } from './useProductSearchHandler';
 
@@ -11,6 +12,8 @@ type ProductSearchProps = {
 
 /** Find a product by name or barcode and tap it into the cart — the way to sell without a camera. */
 export function ProductSearch({ onCode }: ProductSearchProps) {
+  const color = useColors();
+  const styles = useStyles();
   const { query, setQuery, clear, hasQuery, results, emptyNote, addAsNew, submit } =
     useProductSearchHandler({ onCode });
 
@@ -63,7 +66,7 @@ export function ProductSearch({ onCode }: ProductSearchProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   wrap: { paddingHorizontal: 14, paddingBottom: 8 },
   search: {
     flexDirection: 'row',
@@ -119,4 +122,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addNewText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
-});
+}));

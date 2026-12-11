@@ -1,13 +1,16 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { SyncButton } from '../SyncButton/implementation/SyncButton';
 import { useDashboardSettingsHandler } from './useDashboardSettingsHandler';
 
 /** Connect this phone to the owner's web dashboard, and see whether it's up to date. */
 export function DashboardSettings() {
+  const color = useColors();
+  const styles = useStyles();
   const h = useDashboardSettingsHandler();
 
   if (h.view === 'unavailable') {
@@ -133,7 +136,7 @@ export function DashboardSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   card: {
     padding: 12,
     borderRadius: radius.lg,
@@ -184,7 +187,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   ghost: {
     minHeight: 46,
     marginTop: 18,
@@ -197,4 +200,4 @@ const styles = StyleSheet.create({
   ghostText: { fontFamily: font.medium, fontSize: 13, color: color.textDim },
   hint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.textFaint, marginTop: 12 },
   off: { opacity: 0.5 },
-});
+}));

@@ -1,11 +1,12 @@
 import React from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { UtangTabs } from '@/components/UtangTabs/implementation/UtangTabs';
-import { color } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
 
 export default function UtangScreen() {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
@@ -17,7 +18,7 @@ export default function UtangScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   safe: { flex: 1, backgroundColor: color.bg },
   fill: { flex: 1 },
-});
+}));

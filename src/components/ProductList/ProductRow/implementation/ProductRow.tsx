@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Product } from '@/domain/catalog';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useProductRowHandler } from './useProductRowHandler';
 
@@ -13,6 +14,7 @@ type ProductRowProps = {
 
 /** One product row: thumb, name, stock line with LOW badge, price. */
 export function ProductRow({ product }: ProductRowProps) {
+  const styles = useStyles();
   const { stockLine, low, price, open } = useProductRowHandler(product);
 
   return (
@@ -44,7 +46,7 @@ export function ProductRow({ product }: ProductRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -76,4 +78,4 @@ const styles = StyleSheet.create({
   },
   badgeText: { fontFamily: font.medium, fontSize: 10, color: color.accentPale },
   price: { fontFamily: font.medium, fontSize: 13.5, color: color.text, ...tabularNums },
-});
+}));

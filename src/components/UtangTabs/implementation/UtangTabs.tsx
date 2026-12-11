@@ -1,14 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { PinSheet } from '@/components/PinSheet/implementation/PinSheet';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useUtangTabsHandler } from './useUtangTabsHandler';
 
 /** Utang owed: each customer's tab, with payments recorded behind the owner PIN. */
 export function UtangTabs() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     back,
     totalOwed,
@@ -153,7 +156,7 @@ export function UtangTabs() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -213,7 +216,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  payText: { fontFamily: font.medium, fontSize: 12.5, color: '#cfd3e5' },
+  payText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
   payForm: { marginTop: 12 },
   payRow: { flexDirection: 'row', gap: 8 },
   payInput: { flex: 1, minWidth: 0 },
@@ -241,7 +244,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallText: { fontFamily: font.medium, fontSize: 12, color: '#cfd3e5' },
+  smallText: { fontFamily: font.medium, fontSize: 12, color: color.textMuted },
   pair: { flexDirection: 'row', gap: 8, marginTop: 10 },
   ghostBtn: {
     flex: 1,
@@ -284,4 +287,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
-});
+}));

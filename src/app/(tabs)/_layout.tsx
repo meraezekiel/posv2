@@ -3,9 +3,10 @@ import React from 'react';
 
 import { PosTabBar } from '@/components/PosTabBar/implementation/PosTabBar';
 import { usePosStore } from '@/store/pos-store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export default function TabsLayout() {
+  const color = useColors();
   const { onboarded, signedIn } = usePosStore();
 
   // Setup runs once, then the PIN screen guards the counter.

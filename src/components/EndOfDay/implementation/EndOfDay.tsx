@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
+import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { GlobalToast } from '../../GlobalToast/implementation/GlobalToast';
-import { PinSheet } from '../../PinSheet/implementation/PinSheet';
-import { CashOutSheet } from '../CashOutSheet/implementation/CashOutSheet';
 import { useEndOfDayHandler } from './useEndOfDayHandler';
 
 /** Cash count: starting float against today's cash sales, then close the day. */
 export function EndOfDay() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     back,
     closed,
@@ -30,14 +32,10 @@ export function EndOfDay() {
     cashOutValue,
     cashOutRows,
     askCashOut,
+    editCashOut,
     askVoid,
-    pinPurpose,
-    cancelPin,
-    onPinSuccess,
-    sheetOpen,
-    closeSheet,
-    saveCashOut,
-    available,
+    cashOutFlow,
+    closeCashOut,
     needsReason,
     reasons,
     reason,
@@ -118,14 +116,20 @@ export function EndOfDay() {
               <View style={styles.outText}>
                 <Text style={[styles.outReason, r.voided && styles.struck]}>{r.title}</Text>
                 <Text style={styles.outMeta}>{r.meta}</Text>
+                {r.edited ? <Text style={styles.outEdited}>Edited · {r.originalNote}</Text> : null}
                 {r.voided ? <Text style={styles.outMeta}>{r.voidedNote}</Text> : null}
               </View>
               <View style={styles.outRight}>
                 <Text style={[styles.outAmount, r.voided && styles.struck]}>{r.amount}</Text>
-                {r.canVoid ? (
-                  <Pressable onPress={() => askVoid(r.id)} accessibilityRole="button" accessibilityLabel={`Void cash out ${r.amount}`}>
-                    <Text style={styles.outVoid}>Void</Text>
-                  </Pressable>
+                {r.canAct ? (
+                  <View style={styles.outActions}>
+                    <Pressable onPress={() => editCashOut(r.entry)} accessibilityRole="button" accessibilityLabel={`Edit cash out ${r.amount}`}>
+                      <Text style={styles.outVoid}>Edit</Text>
+                    </Pressable>
+                    <Pressable onPress={() => askVoid(r.entry)} accessibilityRole="button" accessibilityLabel={`Void cash out ${r.amount}`}>
+                      <Text style={styles.outVoid}>Void</Text>
+                    </Pressable>
+                  </View>
                 ) : null}
               </View>
             </View>
@@ -185,8 +189,7 @@ export function EndOfDay() {
       </ScrollView>
 
       <GlobalToast />
-      <PinSheet purpose={pinPurpose} onCancel={cancelPin} onSuccess={onPinSuccess} />
-      {sheetOpen ? <CashOutSheet available={available} onCancel={closeSheet} onSave={saveCashOut} /> : null}
+      {cashOutFlow ? <CashOutFlow mode={cashOutFlow} onClose={closeCashOut} /> : null}
 
       <View style={styles.footer}>
         <Pressable
@@ -202,7 +205,7 @@ export function EndOfDay() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -298,6 +301,8 @@ const styles = StyleSheet.create({
   outMeta: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint, marginTop: 2 },
   outRight: { alignItems: 'flex-end', justifyContent: 'space-between' },
   outAmount: { fontFamily: font.medium, fontSize: 13.5, color: color.text, ...tabularNums },
+  outEdited: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 18, color: color.accentPale, marginTop: 2 },
+  outActions: { flexDirection: 'row', gap: 14 },
   outVoid: { fontFamily: font.medium, fontSize: 12, color: color.accentSoft, paddingVertical: 8 },
   struck: { textDecorationLine: 'line-through', color: color.textFaint },
   card: {
@@ -341,4 +346,4 @@ const styles = StyleSheet.create({
   closeOff: { borderColor: color.line, opacity: 0.7 },
   closeText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   closeTextOff: { color: color.lineStrong },
-});
+}));

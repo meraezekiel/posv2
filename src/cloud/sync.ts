@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from './client';
-import { ProductRow, SaleRow, signature } from './rows';
+import { CashOutRow, ProductRow, SaleRow, signature } from './rows';
 
 /**
  * Mirrors the phone into the owner's online tables: what changed since the
@@ -13,6 +13,8 @@ export type SyncMemo = {
   userId: string;
   products: Record<string, string>;
   sales: Record<string, string>;
+  /** Absent in memos saved before cash outs were synced. */
+  cashOuts?: Record<string, string>;
 };
 
 const MEMO_KEY = 'posv2:cloud-sync:v1';
@@ -108,31 +110,121 @@ async function mirror<Row extends object>(
   return next;
 }
 
+/** Why some cash outs have not reached the server, so the phone can say so instead of hiding it. */
+export type CashOutIssue = 'missing-table' | 'refused' | null;
+
+export type CashOutPush = {
+  sent: Record<string, string>;
+  issue: CashOutIssue;
+  /** Entries still not confirmed online after this sync. */
+  behind: number;
+};
+
+const MISSING_TABLE = /PGRST205|42P01|does not exist|schema cache/i;
+const REFUSED = /audit trail|row-level security|violates/i;
+
+/**
+ * Cash outs only ever go up: new and changed entries are sent, and nothing is
+ * deleted online, even if the phone is wiped, so the audit trail outlives the phone.
+ * A table that isn't set up yet, or an entry the server refuses, must not stop the
+ * products and sales from syncing, but it is never silent: the count of entries that
+ * didn't make it is returned and shown to the owner and the cashiers.
+ */
+async function pushCashOuts(userId: string, rows: CashOutRow[], sent: Record<string, string>): Promise<CashOutPush> {
+  const db = client();
+  const next: Record<string, string> = { ...sent };
+  let issue: CashOutIssue = null;
+  const upsert = (batch: CashOutRow[]) =>
+    db
+      .from('cash_outs')
+      .upsert(
+        batch.map((row) => ({ ...row, owner_id: userId, updated_at: new Date().toISOString() })),
+        { onConflict: 'owner_id,id' },
+      );
+
+  const changed = rows.filter((row) => sent[row.id] !== signature(row));
+  for (let i = 0; i < changed.length; i += BATCH) {
+    const slice = changed.slice(i, i + BATCH);
+    const { error } = await upsert(slice);
+    if (!error) {
+      slice.forEach((row) => (next[row.id] = signature(row)));
+      continue;
+    }
+    const text = `${error.code ?? ''} ${error.message}`;
+    if (MISSING_TABLE.test(text)) {
+      issue = 'missing-table';
+      break;
+    }
+    if (!REFUSED.test(text)) throw error; // network and the like: the next sync retries
+    // One bad entry must not hold back the good ones, so send them one by one.
+    for (const row of slice) {
+      const one = await upsert([row]);
+      if (!one.error) next[row.id] = signature(row);
+      else if (REFUSED.test(`${one.error.code ?? ''} ${one.error.message}`)) issue = 'refused';
+      else throw one.error;
+    }
+  }
+  const behind = rows.filter((row) => next[row.id] !== signature(row)).length;
+  return { sent: next, issue: behind ? (issue ?? 'refused') : null, behind };
+}
+
 export type SyncInput = {
   storeName: string;
   vatEnabled: boolean;
   products: ProductRow[];
   sales: SaleRow[];
+  cashOuts: CashOutRow[];
 };
 
-/** One full sync. Returns the memo to keep; throws if any step failed (the next sync retries). */
-export async function pushAll(userId: string, input: SyncInput, memo: SyncMemo | null): Promise<SyncMemo> {
+export type SyncResult = { memo: SyncMemo; cashOutIssue: CashOutIssue; cashOutsBehind: number };
+
+/** How many of these cash outs differ from what was last confirmed online. */
+export function cashOutsNotSent(rows: CashOutRow[], sent: Record<string, string> | null | undefined): number {
+  return rows.filter((row) => sent?.[row.id] !== signature(row)).length;
+}
+
+const MISSING_COLUMN = /cash_outs_on_phone|cash_out_ids_on_phone|PGRST204|schema cache/i;
+
+/**
+ * One full sync. Throws if a step failed (the next sync retries); otherwise says
+ * what to keep and how cash outs fared. Cash outs go first, and `onCashOuts`
+ * hears how they fared straight away, so a products or sales problem can't hold
+ * them back or hide how many are still on the phone only.
+ */
+export async function pushAll(
+  userId: string,
+  input: SyncInput,
+  memo: SyncMemo | null,
+  onCashOuts?: (pushed: CashOutPush) => void,
+): Promise<SyncResult> {
   const db = client();
   const fresh = !memo || memo.userId !== userId;
-  const sent = fresh ? { userId, products: {}, sales: {} } : memo;
+  const sent = fresh ? { userId, products: {}, sales: {}, cashOuts: {} } : memo;
+
+  const pushed = await pushCashOuts(userId, input.cashOuts, sent.cashOuts ?? {});
+  onCashOuts?.(pushed);
 
   const products = await mirror('products', 'id', userId, input.products, (r) => r.id, sent.products, fresh);
   const sales = await mirror('sales', 'no', userId, input.sales, (r) => r.no, sent.sales, fresh);
 
-  const { error } = await db.from('stores').upsert(
-    { owner_id: userId, name: input.storeName, vat_enabled: input.vatEnabled, synced_at: new Date().toISOString() },
-    { onConflict: 'owner_id' },
-  );
+  const store = { owner_id: userId, name: input.storeName, vat_enabled: input.vatEnabled, synced_at: new Date().toISOString() };
+  // Which cash outs the phone holds, so the dashboard can check each one arrived.
+  // Older databases lack these columns; then the store row is sent without them.
+  const tries = [
+    { ...store, cash_outs_on_phone: input.cashOuts.length, cash_out_ids_on_phone: input.cashOuts.map((c) => c.id) },
+    { ...store, cash_outs_on_phone: input.cashOuts.length },
+    store,
+  ];
+  let error: { code?: string; message: string } | null = null;
+  for (const row of tries) {
+    ({ error } = await db.from('stores').upsert(row, { onConflict: 'owner_id' }));
+    if (!error || !MISSING_COLUMN.test(`${error.code ?? ''} ${error.message}`)) break;
+  }
   if (error) throw error;
 
-  const next = { userId, products, sales };
+  const next = { userId, products, sales, cashOuts: pushed.sent };
   await saveMemo(next);
-  return next;
+  return { memo: next, cashOutIssue: pushed.issue, cashOutsBehind: pushed.behind };
 }
 
 /** True for "no signal" style failures, which just wait for the next try. */

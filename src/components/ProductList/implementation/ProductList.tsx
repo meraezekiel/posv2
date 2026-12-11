@@ -1,15 +1,18 @@
 import React from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
 
 import { Toast } from '@/components/Toast/implementation/Toast';
 import type { Product } from '@/domain/catalog';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { ProductRow } from '../ProductRow/implementation/ProductRow';
 import { useProductListHandler } from './useProductListHandler';
 
 /** Products: search, the list with low-stock badges, and Add a product. */
 export function ProductList() {
+  const color = useColors();
+  const styles = useStyles();
   const { query, setQuery, list, countLabel, emptyTitle, emptyBody, addProduct } = useProductListHandler();
 
   return (
@@ -52,7 +55,7 @@ export function ProductList() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -108,4 +111,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addText: { fontFamily: font.medium, fontSize: 14.5, color: color.textBright },
-});
+}));

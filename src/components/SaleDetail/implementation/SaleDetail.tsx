@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { PinSheet } from '@/components/PinSheet/implementation/PinSheet';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { VoidSheet } from '../VoidSheet/implementation/VoidSheet';
 import { useSaleDetailHandler } from './useSaleDetailHandler';
 
 /** One sale: what was sold, how it was paid, and the void / refund routes. */
 export function SaleDetail() {
+  const styles = useStyles();
   const {
     back,
     sale,
@@ -122,7 +124,7 @@ export function SaleDetail() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -174,7 +176,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: color.hairlineSoft,
   },
-  itemQty: { minWidth: 26, fontFamily: font.medium, fontSize: 12.5, color: '#9690c9' },
+  itemQty: { minWidth: 26, fontFamily: font.medium, fontSize: 12.5, color: color.accentSoft },
   itemText: { flex: 1, minWidth: 0 },
   itemName: { fontFamily: font.regular, fontSize: 13, color: color.text },
   itemNote: { fontFamily: font.regular, fontSize: 11, color: color.accentPale, marginTop: 2 },
@@ -211,7 +213,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   pair: { flexDirection: 'row', gap: 9 },
   primary: {
     flex: 1,
@@ -224,4 +226,4 @@ const styles = StyleSheet.create({
   },
   primaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
   lockNote: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint },
-});
+}));

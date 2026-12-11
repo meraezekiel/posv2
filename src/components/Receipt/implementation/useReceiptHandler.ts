@@ -12,7 +12,9 @@ export function useReceiptHandler() {
 
   const newSale = useCallback(() => {
     startNewSale();
-    router.replace('/sell');
+    // Back to the Sell screen already in the stack; replace() stacked another one per sale.
+    if (router.canGoBack()) router.back();
+    else router.replace('/sell');
   }, [router, startNewSale]);
 
   // Auto-print sends each receipt to the printer as soon as the sale completes.

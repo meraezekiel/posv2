@@ -1,13 +1,16 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useStockFormHandler } from './useStockFormHandler';
 
 /** Stock in (received goods) or a stock adjustment with a reason. */
 export function StockForm() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     cancel,
     title,
@@ -100,7 +103,7 @@ export function StockForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -183,4 +186,4 @@ const styles = StyleSheet.create({
   saveOff: { borderColor: color.line, opacity: 0.7 },
   saveText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   saveTextOff: { color: color.lineStrong },
-});
+}));

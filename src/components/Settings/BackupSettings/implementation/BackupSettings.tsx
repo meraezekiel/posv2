@@ -1,12 +1,14 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useBackupSettingsHandler } from './useBackupSettingsHandler';
 
 /** Save everything to a backup file, or restore from one. */
 export function BackupSettings() {
+  const styles = useStyles();
   const { state, sub, working, backup, restore, loadSample, startFresh } = useBackupSettingsHandler();
 
   return (
@@ -50,7 +52,7 @@ export function BackupSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   card: {
     padding: 12,
     borderRadius: radius.lg,
@@ -80,7 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: '#cfd3e5' },
+  secondaryText: { fontFamily: font.medium, fontSize: 13.5, color: color.textMuted },
   off: { opacity: 0.5 },
   hint: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 19, color: color.textFaint, marginTop: 12 },
   danger: {
@@ -93,4 +95,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dangerText: { fontFamily: font.medium, fontSize: 13, color: color.textDim },
-});
+}));

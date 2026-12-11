@@ -1,13 +1,15 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { useHeldSalesHandler } from './useHeldSalesHandler';
 
 /** Parked sales: resume one at the counter, or throw it away. */
 export function HeldSales() {
+  const styles = useStyles();
   const { back, list } = useHeldSalesHandler();
 
   return (
@@ -55,7 +57,7 @@ export function HeldSales() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -117,7 +119,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  discardText: { fontFamily: font.medium, fontSize: 12.5, color: '#cfd3e5' },
+  discardText: { fontFamily: font.medium, fontSize: 12.5, color: color.textMuted },
 
   empty: { paddingVertical: 26, paddingHorizontal: 18, alignItems: 'center' },
   emptyMark: {
@@ -137,4 +139,4 @@ const styles = StyleSheet.create({
     color: color.textFaint,
     textAlign: 'center',
   },
-});
+}));

@@ -1,9 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BusyOverlay } from '@/components/BusyOverlay/implementation/BusyOverlay';
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { BackupSettings } from '../BackupSettings/implementation/BackupSettings';
 import { DashboardSettings } from '../DashboardSettings/implementation/DashboardSettings';
@@ -14,6 +15,7 @@ import { useSettingsHandler } from './useSettingsHandler';
 
 /** Shell for the settings sub-pages behind More. */
 export function Settings() {
+  const styles = useStyles();
   const { back, title, page, locked } = useSettingsHandler();
 
   return (
@@ -45,7 +47,7 @@ export function Settings() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -70,4 +72,4 @@ const styles = StyleSheet.create({
   headerTitle: { fontFamily: font.medium, fontSize: 15, color: color.text },
   body: { flex: 1, minHeight: 0 },
   bodyContent: { padding: 12, paddingBottom: 24 },
-});
+}));

@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { color, font, tabularNums } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, tabularNums } from '@/theme/tokens';
 
 import { SaleRowData, useSaleRowHandler } from './useSaleRowHandler';
 
@@ -11,6 +12,7 @@ type SaleRowProps = {
 
 /** One sale in the history list, with the day header when the day turns over. */
 export function SaleRow({ row }: SaleRowProps) {
+  const styles = useStyles();
   const { open, voidedish } = useSaleRowHandler(row);
 
   return (
@@ -47,7 +49,7 @@ export function SaleRow({ row }: SaleRowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   dayHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',
@@ -64,7 +66,7 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     letterSpacing: 1.15,
     textTransform: 'uppercase',
-    color: '#9690c9',
+    color: color.accentSoft,
   },
   dayTotal: { fontFamily: font.medium, fontSize: 11.5, color: color.textMuted, ...tabularNums },
 
@@ -101,4 +103,4 @@ const styles = StyleSheet.create({
   total: { fontFamily: font.medium, fontSize: 14, color: color.text, ...tabularNums },
   totalVoided: { color: color.textFaint, textDecorationLine: 'line-through' },
   no: { fontFamily: font.regular, fontSize: 11, color: color.textFaint, marginTop: 4 },
-});
+}));

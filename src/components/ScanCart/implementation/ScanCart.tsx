@@ -1,9 +1,12 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
 import { Toast } from '@/components/Toast/implementation/Toast';
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
+import { CashOutFlow } from '../../CashOutFlow/implementation/CashOutFlow';
 import { CameraPane } from '../CameraPane/implementation/CameraPane';
 import { CartLineRow } from '../CartLineRow/implementation/CartLineRow';
 import { ChargeBar } from '../ChargeBar/implementation/ChargeBar';
@@ -18,6 +21,7 @@ import { useScanCartHandler } from './useScanCartHandler';
  * cart below, sticky total and Charge button at the bottom.
  */
 export function ScanCart() {
+  const styles = useStyles();
   const {
     cart,
     cartEmpty,
@@ -37,6 +41,12 @@ export function ScanCart() {
     openLine,
     closeLine,
     closedNote,
+    canCashOut,
+    askCashOut,
+    cashOutFlow,
+    closeCashOut,
+    cashOutChip,
+    openCashOuts,
   } = useScanCartHandler();
 
   return (
@@ -54,6 +64,11 @@ export function ScanCart() {
         contentContainerStyle={styles.listContent}
         keyboardShouldPersistTaps="handled">
         {closedNote ? <Text style={styles.closed}>{closedNote}</Text> : null}
+        {cashOutChip ? (
+          <Pressable onPress={openCashOuts} accessibilityRole="button" accessibilityLabel="Open Cash out history" style={styles.outChip}>
+            <Text style={styles.outChipText}>{cashOutChip} ›</Text>
+          </Pressable>
+        ) : null}
 
         {/* Search sits above the cart so it stays reachable however long the cart gets. */}
         <View style={styles.searchWrap}>
@@ -63,6 +78,11 @@ export function ScanCart() {
         <View style={styles.listHeader}>
           <Text style={styles.listHeaderText}>Cart · {countLabel}</Text>
           <View style={styles.headerActions}>
+            {canCashOut ? (
+              <Pressable onPress={askCashOut} accessibilityRole="button" accessibilityLabel="Cash out">
+                <Text style={styles.cashOut}>Cash out</Text>
+              </Pressable>
+            ) : null}
             <Pressable onPress={holdSale} accessibilityRole="button">
               <Text style={styles.hold}>Hold</Text>
             </Pressable>
@@ -97,7 +117,9 @@ export function ScanCart() {
       ) : null}
 
       <Toast bottom={82} />
+      <GlobalToast />
       <ChargeBar />
+      {cashOutFlow ? <CashOutFlow mode={cashOutFlow} onClose={closeCashOut} /> : null}
 
       <UnknownCodeSheet
         code={unknownCode}
@@ -109,7 +131,7 @@ export function ScanCart() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   list: { flex: 1, minHeight: 0 },
   listContent: { paddingBottom: 4 },
@@ -131,6 +153,19 @@ const styles = StyleSheet.create({
     color: color.textFaint,
   },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  outChip: {
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    marginHorizontal: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: color.accentLine,
+    backgroundColor: color.surfaceSunken,
+  },
+  outChipText: { fontFamily: font.medium, fontSize: 11.5, color: color.accentPale },
+  cashOut: { fontFamily: font.medium, fontSize: 11.5, color: color.accentPale },
   hold: { fontFamily: font.medium, fontSize: 11.5, color: color.accentSoft },
   clear: { fontFamily: font.medium, fontSize: 11.5, color: color.textDim },
 
@@ -185,4 +220,4 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   fabText: { fontFamily: font.medium, fontSize: 13, color: color.textBright },
-});
+}));

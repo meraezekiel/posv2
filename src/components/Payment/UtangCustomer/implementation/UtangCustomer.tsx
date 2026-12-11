@@ -1,12 +1,15 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useUtangCustomerHandler } from './useUtangCustomerHandler';
 
 /** Utang needs a name on the tab: pick a customer or add one before completing. */
 export function UtangCustomer() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     chosen,
     change,
@@ -86,7 +89,7 @@ export function UtangCustomer() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   card: {
     padding: 12,
     borderRadius: radius.md,
@@ -145,6 +148,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallText: { fontFamily: font.medium, fontSize: 12, color: '#cfd3e5' },
+  smallText: { fontFamily: font.medium, fontSize: 12, color: color.textMuted },
   foot: { fontFamily: font.regular, fontSize: 11, lineHeight: 16, color: color.textFaint, marginTop: 10 },
-});
+}));

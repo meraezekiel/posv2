@@ -1,7 +1,8 @@
 import React from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useUnknownCodeSheetHandler } from './useUnknownCodeSheetHandler';
 
@@ -13,6 +14,7 @@ type UnknownCodeSheetProps = {
 
 /** Bottom sheet shown when a scanned barcode is not in the catalog. */
 export function UnknownCodeSheet({ code, onAddAsNew, onDismiss }: UnknownCodeSheetProps) {
+  const styles = useStyles();
   const { visible, sheetStyle, addAsNew } = useUnknownCodeSheetHandler({ code, onAddAsNew });
 
   return (
@@ -38,7 +40,7 @@ export function UnknownCodeSheet({ code, onAddAsNew, onDismiss }: UnknownCodeShe
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,12,20,0.7)' },
   backdropFill: { position: 'absolute', inset: 0 },
   sheet: {
@@ -80,5 +82,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  secondaryText: { fontFamily: font.medium, fontSize: 14, color: '#cfd3e5' },
-});
+  secondaryText: { fontFamily: font.medium, fontSize: 14, color: color.textMuted },
+}));

@@ -6,8 +6,9 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import * as SystemUI from 'expo-system-ui';
+import React, { useEffect } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { CloudSyncProvider } from '@/cloud/cloud-sync';
@@ -16,7 +17,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog/implementation/Confirm
 import { WhatsNew } from '@/components/WhatsNew/implementation/WhatsNew';
 import { PosStoreProvider, usePosStore } from '@/store/pos-store';
 import { UiStoreProvider } from '@/store/ui-store';
-import { color } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -31,7 +32,7 @@ export default function RootLayout() {
         {/* Sends products and sales to the owner's web dashboard when signed in. */}
         <CloudSyncProvider>
           <UiStoreProvider>
-            <StatusBar style="light" />
+            <StatusBar style="auto" />
             <AppShell fontsLoaded={fontsLoaded} />
           </UiStoreProvider>
         </CloudSyncProvider>
@@ -45,7 +46,14 @@ export default function RootLayout() {
  * so a returning user never sees first-run setup flash past.
  */
 function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
+  const color = useColors();
+  const styles = useStyles();
   const { hydrated } = usePosStore();
+
+  // The window behind the screens (under the status bar and sheets) follows the theme too.
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(color.bg);
+  }, [color.bg]);
 
   if (!fontsLoaded || !hydrated) return <View style={styles.blank} />;
 
@@ -62,4 +70,4 @@ function AppShell({ fontsLoaded }: { fontsLoaded: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({ blank: { flex: 1, backgroundColor: color.bg } });
+const useStyles = makeStyles((color) => ({ blank: { flex: 1, backgroundColor: color.bg } }));

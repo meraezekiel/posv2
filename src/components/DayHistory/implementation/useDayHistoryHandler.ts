@@ -5,9 +5,10 @@ import { money } from '@/domain/catalog';
 import { savedVariance, summarizeDays, varianceKind } from '@/domain/dayclose';
 import { clockLabel, keyLabel } from '@/domain/sales';
 import { usePosStore } from '@/store/pos-store';
-import { color } from '@/theme/tokens';
+import { useColors } from '@/theme/theme';
 
 export function useDayHistoryHandler() {
+  const color = useColors();
   const router = useRouter();
   const { closedDays, today } = usePosStore();
 
@@ -36,7 +37,7 @@ export function useDayHistoryHandler() {
             closedBy: `Closed ${clockLabel(c.closedAt)} by ${c.closedBy}`,
           };
         }),
-    [closedDays, today],
+    [closedDays, color, today],
   );
 
   const sum = useMemo(() => summarizeDays(closedDays), [closedDays]);

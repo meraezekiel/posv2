@@ -47,11 +47,21 @@ export function useProductFormHandler() {
     setValues((prev) => ({ ...prev, [key]: value }));
   }, []);
 
+  // A generated code is checked against every product, so it can never collide.
   const generateBarcode = useCallback(() => {
-    setField('barcode', `LOCAL-${Math.floor(100000 + Math.random() * 899999)}`);
-  }, [setField]);
+    let code = '';
+    do {
+      code = `LOCAL-${Math.floor(100000 + Math.random() * 899999)}`;
+    } while (isBarcodeTaken(code, editing?.id ?? null));
+    setField('barcode', code);
+  }, [editing?.id, isBarcodeTaken, setField]);
 
-  const canSave = !!values.name.trim() && !!values.price.trim();
+  // Two products can't share a barcode, or a scan would sell the wrong one.
+  const barcode = values.barcode.trim();
+  const taken = isBarcodeTaken(barcode, editing?.id ?? null);
+  // The other product, never the one being edited, even when older data shares a code.
+  const holder = taken ? products.find((p) => p.barcode === barcode && p.id !== editing?.id) : undefined;
+  const canSave = !!values.name.trim() && !!values.price.trim() && !taken;
 
   const save = useCallback(() => {
     if (!canSave) return;
@@ -91,8 +101,8 @@ export function useProductFormHandler() {
     setField,
     categories,
     generateBarcode,
-    warning: isBarcodeTaken(values.barcode.trim(), editing?.id ?? null)
-      ? 'That barcode is already on another product. Scanning it will always pick the first one.'
+    warning: taken
+      ? `That barcode already belongs to ${holder?.name ?? 'another product'}. Each product needs its own: tap Generate for a new one, or type a different one.`
       : null,
     canSave,
     saveLabel: addToCart ? 'Save and add to cart' : editing ? 'Save changes' : 'Save product',

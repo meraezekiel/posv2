@@ -1,15 +1,17 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { FilterChips } from '@/components/FilterChips/implementation/FilterChips';
 import { GlobalToast } from '@/components/GlobalToast/implementation/GlobalToast';
-import { color, font } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font } from '@/theme/tokens';
 
 import { SaleRow } from '../SaleRow/implementation/SaleRow';
 import { useSalesHistoryHandler } from './useSalesHistoryHandler';
 
 /** Sales history grouped by day, filtered by payment method. */
 export function SalesHistory() {
+  const styles = useStyles();
   const { summary, filters, filter, setFilter, rows, heldLine, openHeld } = useSalesHistoryHandler();
 
   return (
@@ -41,7 +43,7 @@ export function SalesHistory() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     paddingTop: 12,
@@ -70,4 +72,4 @@ const styles = StyleSheet.create({
   },
   held: { paddingTop: 14, paddingHorizontal: 12, paddingBottom: 18 },
   heldText: { fontFamily: font.regular, fontSize: 11.5, lineHeight: 17, color: color.textFaint },
-});
+}));

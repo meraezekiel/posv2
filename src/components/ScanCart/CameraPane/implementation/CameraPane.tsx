@@ -2,7 +2,8 @@ import { CameraView } from 'expo-camera';
 import React from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useCameraPaneHandler } from './useCameraPaneHandler';
 
@@ -25,6 +26,7 @@ export function CameraPane({
   onDetected,
   onHide,
 }: CameraPaneProps) {
+  const styles = useStyles();
   const {
     granted,
     canAsk,
@@ -118,7 +120,7 @@ export function CameraPane({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   pane: { position: 'relative', overflow: 'hidden', backgroundColor: color.bgDeep },
   paneInline: { borderBottomWidth: 1, borderBottomColor: '#292b31' },
   paneRounded: { borderRadius: radius.xl, borderWidth: 1, borderColor: color.line },
@@ -165,7 +167,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: font.medium,
     fontSize: 10.5,
-    color: '#cfd3e5',
+    color: color.textMuted,
   },
 
   permission: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22 },
@@ -188,4 +190,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   permissionBtnText: { fontFamily: font.medium, fontSize: 13.5, color: color.textBright },
-});
+}));

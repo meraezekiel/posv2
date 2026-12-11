@@ -1,12 +1,14 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
 
-import { color, font, radius } from '@/theme/tokens';
+import { makeStyles } from '@/theme/theme';
+import { font, radius } from '@/theme/tokens';
 
 import { useConfirmDialogHandler } from './useConfirmDialogHandler';
 
 /** The one confirmation dialog — clear cart, discard held, delete product, restore. */
 export function ConfirmDialog() {
+  const styles = useStyles();
   const { request, confirm, cancel } = useConfirmDialogHandler();
 
   return (
@@ -27,7 +29,7 @@ export function ConfirmDialog() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   backdrop: {
     flex: 1,
     alignItems: 'center',
@@ -66,5 +68,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  noText: { fontFamily: font.medium, fontSize: 13, color: '#cfd3e5' },
-});
+  noText: { fontFamily: font.medium, fontSize: 13, color: color.textMuted },
+}));

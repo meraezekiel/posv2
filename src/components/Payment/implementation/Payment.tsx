@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { color, font, radius, tabularNums } from '@/theme/tokens';
+import { makeStyles, useColors } from '@/theme/theme';
+import { font, radius, tabularNums } from '@/theme/tokens';
 
 import { PinSheet } from '@/components/PinSheet/implementation/PinSheet';
 
@@ -12,6 +13,8 @@ import { usePaymentHandler } from './usePaymentHandler';
 
 /** Payment: order summary, method choice, cash pad or e-wallet reference. */
 export function Payment() {
+  const color = useColors();
+  const styles = useStyles();
   const {
     back,
     countLabel,
@@ -158,7 +161,7 @@ export function Payment() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((color) => ({
   screen: { flex: 1, backgroundColor: color.bg },
   header: {
     flexDirection: 'row',
@@ -201,7 +204,7 @@ const styles = StyleSheet.create({
     color: color.textMuted,
     ...tabularNums,
   },
-  divider: { height: 1, backgroundColor: 'rgba(233,233,237,0.12)', marginVertical: 5 },
+  divider: { height: 1, backgroundColor: color.hairline, marginVertical: 5 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   totalLabel: { fontFamily: font.medium, fontSize: 13, color: color.text },
   totalValue: { fontFamily: font.medium, fontSize: 22, color: color.text, ...tabularNums },
@@ -291,4 +294,4 @@ const styles = StyleSheet.create({
   completeOff: { backgroundColor: 'transparent', borderColor: color.line, opacity: 0.7 },
   completeText: { fontFamily: font.medium, fontSize: 15, color: color.textBright },
   completeTextOff: { color: color.lineStrong },
-});
+}));
