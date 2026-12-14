@@ -1,56 +1,71 @@
-# Welcome to your Expo app 👋
+# Offline POS
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A point-of-sale app for small shops that works fully offline on a phone. The owner sells, tracks stock and closes the day on the phone; when the phone is online, sales and products sync to Supabase so the owner can check the business from a web dashboard.
 
-## Get started
+Built with **Expo / React Native** (TypeScript) for the app and **React + Vite** for the owner dashboard.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+**Selling**
+- Product grid with search, categories and barcode / QR scanning with the phone camera
+- Cart with per-line price override and quick discounts, hold and resume sales
+- Cash, GCash (with reference number) and split payments
+- Partial refunds and an oversell guard
+- Printable receipts through the phone's print service, including paired Bluetooth thermal printers (via a print-service app such as RawBT)
 
-2. Start the app
+**Stock and customers**
+- Products with photos, cost, price and margin, low-stock alerts and a stock movement history
+- Utang (credit) tabs per customer
 
-   ```bash
-   npx expo start
-   ```
+**Day close and reports**
+- End-of-day cash count: start with the cash left in the drawer, record cash the owner takes out, and give a reason when the drawer is short or over
+- Past days list, sales reports with custom date ranges and CSV export
 
-In the output, you'll find options to open the app in a
+**Shop setup**
+- Six-step onboarding: store details, currency and VAT, owner PIN, camera permission, first products
+- Cashier accounts with PIN sign-in and a lockout after five wrong tries
+- Backup and restore to a file, and "start fresh" to erase the phone
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**Offline first, cloud optional**
+- The whole app state is saved on the phone (AsyncStorage), so it works with no signal
+- Cloud sync sends only what changed since the last sync to Supabase (Postgres with row level security), with a sync status icon
+- Owner dashboard (`dashboard/`): sales overview with charts and ranges, sales list and sale details, password reset
+- Over-the-air updates with EAS Update; APK builds with EAS Build
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Stack
 
-## Get a fresh project
+| Part | Tech |
+|---|---|
+| Mobile app | Expo, React Native, Expo Router, TypeScript, Reanimated, AsyncStorage, expo-camera, expo-print |
+| Cloud | Supabase (Postgres, Auth, row level security) |
+| Owner dashboard | React, Vite, React Router, Recharts, Vitest |
+| Builds | EAS Build (APK), EAS Update |
 
-When you're ready, run:
+## Project layout
 
-```bash
-npm run reset-project
+```
+src/
+  app/          screens (Expo Router): sell, sales, products, reports, more, login, onboarding
+  components/   one folder per component: implementation/ + a use…Handler hook
+  domain/       business logic: sales, stock, receipts, day close, cash-out, backup, CSV
+  cloud/        Supabase client and sync
+  store/        app state and on-device persistence
+dashboard/      owner web dashboard (Vite)
+supabase/       database migrations
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+## Run it
 
-### Other setup steps
+```bash
+npm install
+npx expo start          # open in Expo Go, an emulator or a dev build
+npm run typecheck
+npm run build:apk       # Android APK through EAS Build
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Cloud sync is optional. To turn it on, create a Supabase project, apply `supabase/migrations`, and set the Supabase URL and anon key for the app and the dashboard.
 
-## Learn more
+```bash
+cd dashboard && npm install && npm run dev
+```
 
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
